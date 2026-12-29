@@ -34,3 +34,5 @@ password: esiste solo per l'uso locale.
 
 ## Installer Windows
 Vedi [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#desktop-windows) e [ADR 0008](docs/adr/0008-windows-desktop.md).
+
+Ancora in sviluppo
