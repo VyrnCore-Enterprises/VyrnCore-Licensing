@@ -59,7 +59,7 @@ $setup = Get-ChildItem $output -Filter "*_${version}_*-setup.exe" | Select-Objec
 $signature = Join-Path $output "$($setup.Name).sig"
 if (-not (Test-Path $signature)) { throw 'the update signature was not produced' }
 $manifest = @{
-    version = $version
+    version = "$version"   # a [version] object would become {Major, Minor, ...}
     notes = $Notes
     pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     platforms = @{ 'windows-x86_64' = @{
@@ -68,7 +68,10 @@ $manifest = @{
     } }
 }
 $manifestFile = Join-Path $output 'latest.json'
-[IO.File]::WriteAllText($manifestFile, ($manifest | ConvertTo-Json -Depth 5))
+$json = $manifest | ConvertTo-Json -Depth 5
+# The installed applications cannot update from a manifest they cannot read.
+if (($json | ConvertFrom-Json).version -isnot [string]) { throw 'latest.json: the version must be text' }
+[IO.File]::WriteAllText($manifestFile, $json)
 
 gh release create $tag --repo $repository --target $commit --latest --title "VyrnCore Commerce $version" --notes $Notes `
     $setup.FullName $signature $manifestFile (Join-Path $output 'vyrncore.cer') (Join-Path $output 'SHA256SUMS')
