@@ -1,0 +1,65 @@
+# Everything on one server: adds PostgreSQL and Keycloak to compose.yml.
+# vps/setup.sh writes .env, which makes plain `docker compose ...` use both files.
+services:
+  db:
+    image: postgres:18
+    env_file: db.env
+    # The server key must belong to postgres: copied while still root.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        install -o postgres -g postgres -m 600 /certs/server.key /var/lib/postgresql/server.key &&
+        install -o postgres -g postgres -m 644 /certs/server.crt /var/lib/postgresql/server.crt &&
+        exec docker-entrypoint.sh postgres -c ssl=on
+        -c ssl_cert_file=/var/lib/postgresql/server.crt
+        -c ssl_key_file=/var/lib/postgresql/server.key
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./vps/certs:/certs:ro
+      - ./vps/db-init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Over TCP: while initialising, the server listens only on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start"]
+    env_file: keycloak.env
+    volumes:
+      - ./vps/certs/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    volumes:
+      - ./vps/certs/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  migrate:
+    volumes:
+      - ./vps/certs/ca.crt:/certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  proxy:
+    environment:
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?}
+    volumes:
+      - ./vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile.base:ro
+    networks:
+      default:
+        # The API reaches the sign-in service by its public name without leaving the server.
+        aliases: ["${AUTH_DOMAIN}"]
+
+volumes:
+  db-data:

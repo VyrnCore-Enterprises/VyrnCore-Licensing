@@ -1,0 +1,59 @@
+# The single-server deployment for real: PostgreSQL over TLS, Keycloak configured by our
+# script, the API, and a person signing in. Separate from CI: it never holds back a release.
+name: Deployment test
+on:
+  push:
+    branches: [main]
+    paths: ['infrastructure/**', '.github/workflows/deploy-test.yml', 'backend/**', 'database/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  single-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: infrastructure/deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up as on a new server
+        run: bash vps/setup.sh auth.example.test admin.example.test api.example.test "10.0.0.0/8"
+      - name: Reach Keycloak and the API without public names
+        run: |
+          cat > vps/compose.test.yml <<'END'
+          services:
+            keycloak:
+              ports: ["8080:8080"]
+              environment:
+                KC_HOSTNAME: http://keycloak:8080
+            api:
+              ports: ["8081:8080"]
+              environment:
+                APP_ENV: development
+                OIDC_ISSUER: http://keycloak:8080/realms/vyrncore
+          END
+          sed -i 's|^COMPOSE_FILE=.*|&:vps/compose.test.yml|' .env
+          echo '127.0.0.1 keycloak' | sudo tee -a /etc/hosts
+      - run: docker compose build api
+      - run: docker compose run --rm migrate
+      - run: docker compose up -d keycloak
+      - run: bash vps/keycloak.sh
+      - name: First administrator
+        run: |
+          bash vps/first-admin.sh admin@example.test Ada Rossi | tee "$RUNNER_TEMP/admin.txt"
+      - run: docker compose up -d --wait api
+      - name: Sign in with password and one-time code
+        run: |
+          python3 vps/smoke-test.py http://keycloak:8080/realms/vyrncore http://127.0.0.1:8081 \
+            admin@example.test "$(sed -n 's/.*primo accesso): //p' "$RUNNER_TEMP/admin.txt")"
+      - name: Backup
+        run: bash vps/backup.sh "$RUNNER_TEMP/backups"
+      - name: Proxy configuration
+        run: |
+          docker compose run --rm --no-deps proxy caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail 200

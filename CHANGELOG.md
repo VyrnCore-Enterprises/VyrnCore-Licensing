@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Server
+- Deploy su un solo server con PostgreSQL (TLS) e Keycloak: `infrastructure/deploy/vps/`.
+- La release può includere l'indirizzo del server (variabili del repository).
+
 ### Uso quotidiano e sicurezza
 - Sessione scaduta: si torna alla schermata di accesso, con il motivo.
 - Ctrl+K cerca anche clienti e prodotti.

@@ -1,8 +1,7 @@
 # Deployment
 
 Stato: predisposto e **non ancora eseguito**. Nessun ambiente staging o production esiste;
-Docker, Caddy e le pipeline non sono stati provati (non disponibili sulla macchina di
-sviluppo).
+Docker non è disponibile sulla macchina di sviluppo: le prove avvengono su GitHub Actions.
 
 ## Cosa serve
 - Un server Linux con Docker e due nomi DNS (API pubblica e API dello staff).
@@ -10,7 +9,45 @@ sviluppo).
 - Il provider di identità (MFA, claim `amr`) e un secret manager.
 - Per distribuire a terzi, un certificato di firma Windows riconosciuto.
 
-## Server
+## Tutto su un solo server (VPS con Keycloak)
+`infrastructure/deploy/vps/` aggiunge PostgreSQL 18 (con TLS) e Keycloak. Serve un server
+Linux con Docker, `openssl` e almeno 4 GB di memoria, le porte 80 e 443 aperte, e tre nomi
+DNS che puntano al server, per esempio `accesso.`, `admin-api.` e `api.` del tuo dominio.
+
+```bash
+git clone https://github.com/VyrnCore-Enterprises/VyrnCore-Licensing.git
+cd VyrnCore-Licensing/infrastructure/deploy
+bash vps/setup.sh accesso.esempio.it admin-api.esempio.it api.esempio.it "203.0.113.7/32"
+docker compose build api
+docker compose run --rm migrate
+docker compose up -d
+bash vps/keycloak.sh
+bash vps/first-admin.sh tu@esempio.it Nome Cognome
+```
+
+- L'ultimo argomento di `setup.sh` elenca gli indirizzi (ufficio o VPN) da cui si usano
+  l'applicazione dello staff e la console di Keycloak (`https://accesso.esempio.it/admin`,
+  utente `admin`, password in `keycloak.env`).
+- Copiare subito `DATA_ENCRYPTION_KEY` fuori dal server.
+- Al primo accesso si cambia la password e si configura il codice monouso; se Commerce
+  risponde che serve l'autenticazione a più fattori, uscire e accedere di nuovo.
+- Ogni accesso chiede password e codice; dura una giornata di lavoro (8 ore).
+- Per un altro utente: crearlo nella console (realm `vyrncore`), poi abilitarlo in Commerce
+  con il suo ID.
+- Backup: `bash vps/backup.sh /percorso`, da pianificare e copiare fuori dal server.
+- Aggiornamento: backup, `git pull`, `docker compose build api`,
+  `docker compose run --rm migrate`, `docker compose up -d`.
+
+**Indirizzo dentro l'applicazione.** Quando il server risponde, nel repository GitHub
+(Settings, Secrets and variables, Actions, Variables) creare `COMMERCE_API_URL`
+(`https://admin-api.esempio.it`) e `OIDC_ISSUER`
+(`https://accesso.esempio.it/realms/vyrncore`). La release successiva li ha già impostati.
+Sono indirizzi pubblici, non segreti.
+
+La configurazione è provata dal workflow «Deployment test» (database, Keycloak, API e un
+accesso completo), non ancora su un server vero con certificati pubblici.
+
+## Server con database gestito
 `infrastructure/deploy/`: API, proxy Caddy con TLS automatico, migrazioni separate.
 
 1. Creare database e ruoli `commerce_owner` (migrazioni) e `commerce_app` (runtime).

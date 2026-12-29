@@ -5,6 +5,9 @@
 # deployment secrets
 production.env
 migrate.env
+db.env
+keycloak.env
+infrastructure/deploy/vps/certs/
 apps/desktop/signing.json
 apps/desktop/src-tauri/installer/generated/
 dist-installer/

@@ -32,7 +32,7 @@ export async function call<T>(
 
 const messages: Record<string, string> = {
   unauthorized: 'La sessione è scaduta. Accedi di nuovo.',
-  mfa_required: 'Serve l’autenticazione a più fattori.',
+  mfa_required: 'Serve l’autenticazione a più fattori. Se hai appena configurato il codice, esci e accedi di nuovo.',
   permission_denied: 'Non hai il permesso per questa operazione.',
   self_modification: 'Non puoi modificare i tuoi ruoli o il tuo stato.',
   last_super_admin: 'Deve restare almeno un Super Administrator attivo.',

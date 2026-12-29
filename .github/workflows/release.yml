@@ -67,4 +67,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATER_KEY }}
+          # Public addresses, built into the application once the server exists
+          # (repository variables). Empty: the application asks at first start.
+          COMMERCE_API_URL: ${{ vars.COMMERCE_API_URL }}
+          OIDC_ISSUER: ${{ vars.OIDC_ISSUER }}
+          OIDC_CLIENT_ID: commerce-desktop
         run: .\infrastructure\windows\publish-release.ps1
