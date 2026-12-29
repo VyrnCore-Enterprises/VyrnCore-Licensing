@@ -1,0 +1,30 @@
+[package]
+name = "commerce-api"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+commerce-platform = { path = "../platform" }
+axum.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rust_decimal.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+utoipa.workspace = true
+base64.workspace = true
+getrandom = "0.3"
+pdf-writer = "0.16"
+hmac = "0.12"
+reqwest.workspace = true
+url.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+commerce-dev-issuer = { path = "../../integrations/identity/dev-issuer" }

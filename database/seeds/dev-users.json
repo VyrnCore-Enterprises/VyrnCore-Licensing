@@ -1,0 +1,5 @@
+[
+  { "subject": "dev-super-admin", "name": "Test — Super Administrator" },
+  { "subject": "dev-commerce-admin", "name": "Test — Commerce Administrator" },
+  { "subject": "dev-read-only", "name": "Test — Read Only" }
+]

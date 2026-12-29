@@ -1,0 +1,57 @@
+# API behind a TLS reverse proxy. PostgreSQL is a managed service (TLS, PITR), not part
+# of this file. Copy production.env.example to production.env and migrate.env.
+#   docker compose --env-file production.env run --rm migrate
+#   docker compose --env-file production.env up -d
+name: commerce
+
+x-image: &image
+  build:
+    context: ../..
+    dockerfile: infrastructure/docker/api.Dockerfile
+  image: vyrncore-commerce-api:${COMMERCE_VERSION:-local}
+
+services:
+  api:
+    <<: *image
+    env_file: production.env
+    environment:
+      ADMIN_BIND: 0.0.0.0:8080
+      PUBLIC_BIND: 0.0.0.0:8081
+      TRUST_PROXY_HEADERS: "true"
+    volumes:
+      - assets:/var/lib/commerce/assets
+    healthcheck:
+      test: ["CMD", "commerce-api", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # One-off: the only container that sees the schema owner's credentials.
+  migrate:
+    <<: *image
+    env_file: migrate.env
+    command: ["migrate"]
+    profiles: [tools]
+
+  proxy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?}
+      ADMIN_ALLOWED_CIDR: ${ADMIN_ALLOWED_CIDR:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  assets:
+  caddy-data:

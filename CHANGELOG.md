@@ -1,0 +1,53 @@
+# Changelog
+
+## [Unreleased]
+### Aggiunto — Fase 6 (Hardening)
+- Porte separate per staff e pubblico, indirizzo del client dietro proxy, arresto ordinato,
+  comando `healthcheck`.
+- Script di backup, ripristino e prova di ripristino; prova di carico.
+- Pipeline di rilascio con firma; file di deployment (Compose e Caddy).
+
+### Sicurezza
+- Controllo DNS dei webhook in uscita; limite alle chiamate contemporanee al provider.
+
+### Aggiunto — Fase 5 (Website Integration)
+- API `/public/v1` per il sito: catalogo, profilo, checkout, ordini, abbonamenti, licenze.
+- Pagamenti con Stripe Checkout e webhook verificati.
+- Webhook firmati verso il sito, con ritentativi.
+- Schermata Integrazioni e collegamento dell'account web ai clienti (migrazione 0005).
+
+### Corretto
+- Un incasso notificato dopo il fallimento del pagamento non viene più perso.
+
+### Aggiunto — Fase 4 (Analytics)
+- MRR, ARR, movimenti e churn; storico dei periodi pagati (migrazione 0004).
+- Report con filtri (vendite, incassi, abbonamenti, rinnovi, clienti, prodotti,
+  commercialista) ed esportazione CSV e PDF.
+- MRR e ARR in dashboard.
+
+### Cambiato
+- Allegati ed esportazioni si salvano nella cartella Download dall'app desktop.
+
+### Aggiunto — Fase 3 (Commercial Engine)
+- Pagamenti (registrazione manuale, riconciliazione, rimborsi) e interfaccia provider.
+- Abbonamenti con prova, rinnovi, sospensione, cambio piano e scadenze automatiche.
+- Licenze con attivazioni e API `/licensing/v1`; funzionalità ed entitlement.
+- Contratti con allegati, rinnovi e revisioni.
+
+### Corretto
+- Una nuova migrazione ora fa ricompilare il server che la incorpora.
+
+### Aggiunto — Fase 2 (Core Commerce)
+- Catalogo con categorie, bundle e allegati; piani e storico prezzi; sconti e codici.
+- Clienti con indirizzi, codice fiscale cifrato e anonimizzazione GDPR.
+- Ordini idempotenti con totali calcolati dal server e cronologia degli stati.
+- Dashboard delle vendite.
+- Nuove variabili obbligatorie: `DATA_ENCRYPTION_KEY` (e `ASSET_DIR` fuori da development).
+
+### Aggiunto — Fase 1 (Foundation)
+- Schema `commerce` con ruoli database a privilegio minimo e audit log immutabile.
+- Admin API `/admin/v1`: account, utenti, ruoli, impostazioni, audit, OpenAPI.
+- Autenticazione OIDC, RBAC, verifica MFA, rate limiting.
+- Provider di identità locale per sviluppo e test.
+- Applicazione desktop con design system scuro e login PKCE.
+- Test unitari, API, sicurezza, concorrenza ed end-to-end; workflow CI.

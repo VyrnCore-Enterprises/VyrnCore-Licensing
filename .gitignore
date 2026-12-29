@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+# deployment secrets
+production.env
+migrate.env
+apps/desktop/signing.json
+*.pem
+*.key
+# local uploads
+/data/
+test-results-assets/
+# build output
+target/
+node_modules/
+dist/
+# test output
+coverage/
+test-results/
+playwright-report/
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+apps/desktop/src-tauri/gen/

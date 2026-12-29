@@ -1,0 +1,6 @@
+# Migration checksums are computed on the file bytes: keep LF on every platform.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary
+*.icns binary

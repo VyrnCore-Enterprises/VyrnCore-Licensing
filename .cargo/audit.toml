@@ -1,0 +1,7 @@
+# Accepted advisories, with the reason. Review at every release.
+[advisories]
+ignore = [
+    # crypto-bigint timing: reached only through ECDSA signing in the development
+    # identity provider and public-key verification; no production secret involved.
+    "RUSTSEC-2026-0387",
+]
