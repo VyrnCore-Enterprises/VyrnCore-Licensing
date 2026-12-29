@@ -3,6 +3,7 @@
 ## [Unreleased]
 ### Desktop 0.3.0
 - Nuova icona.
+- Release automatica dopo ogni CI verde su `main`.
 - Aggiornamento automatico dalle release di GitHub, con pacchetti firmati.
 - Pubblicazione delle release con eliminazione di quelle vecchie.
 ### Desktop 0.2.0

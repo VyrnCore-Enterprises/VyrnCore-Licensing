@@ -1,9 +1,14 @@
 # ADR 0009 — Release su GitHub e aggiornamento automatico
 Stato: accettato, 2026-12-29.
 
-**Pubblicazione.** `infrastructure/windows/publish-release.ps1`, dal PC di rilascio: la
-chiave di firma Authenticode non è esportabile, quindi la CI non può usarla. Il flusso
-`release.yml` si avvia solo a mano.
+**Pubblicazione.** `release.yml` dopo ogni CI verde su `main`, con
+`publish-release.ps1` (utilizzabile anche a mano). La versione è quella di `tauri.conf.json`
+se nuova, altrimenti l'ultima release + 1 sull'ultima cifra.
+
+**Chiavi su GitHub.** La chiave di aggiornamento e un certificato Authenticode esportabile
+stanno nei segreti dell'ambiente `release`, usabile solo da `main`, caricati una volta con
+`setup-release-secrets.ps1`. Di conseguenza chi può modificare `main` può distribuire codice
+a tutte le installazioni: proteggere il ramo e gli accessi al repository.
 
 **Aggiornamento.** Plugin updater di Tauri: l'app legge `latest.json` dell'ultima release
 del repository pubblico, senza credenziali, e installa solo pacchetti firmati con la chiave

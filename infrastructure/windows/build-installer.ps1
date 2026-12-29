@@ -40,8 +40,10 @@ $overlay = @{ bundle = @{
 } }
 # Updates are signed with a second key; without it the installer builds but cannot be released.
 $updateKey = Join-Path $env:USERPROFILE '.vyrncore\updater.key'
-if (Test-Path $updateKey) {
+if (-not $env:TAURI_SIGNING_PRIVATE_KEY -and (Test-Path $updateKey)) {
     $env:TAURI_SIGNING_PRIVATE_KEY = (Get-Content -Raw $updateKey).Trim()
+}
+if ($env:TAURI_SIGNING_PRIVATE_KEY) {
     $overlay.bundle.createUpdaterArtifacts = $true
 }
 [IO.File]::WriteAllText((Join-Path $generated 'signing.json'), ($overlay | ConvertTo-Json -Depth 6))

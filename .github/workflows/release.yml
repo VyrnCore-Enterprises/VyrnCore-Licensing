@@ -1,87 +1,70 @@
-# Signed desktop installers. An unsigned build is never produced by this workflow:
-# if the signing settings are missing, it fails.
+# A new release after every green CI run on main; installed applications update to it.
 #
-# Repository variables: COMMERCE_API_URL, OIDC_ISSUER, OIDC_CLIENT_ID (compiled in).
-# Windows, one of:
-#   - Azure Artifact Signing: variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
-#     AZURE_SIGNING_PROFILE; secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
-#   - a PFX certificate: secrets WINDOWS_CERTIFICATE (base64), WINDOWS_CERTIFICATE_PASSWORD
-# For installers signed with our own certificate see infrastructure/windows/.
+# Needs three secrets in the "release" environment, which only main may use. Set them once
+# with infrastructure/windows/setup-release-secrets.ps1. Until then nothing is published.
 name: Release
-# Run by hand: releases are published by infrastructure/windows/publish-release.ps1.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
-env:
-  COMMERCE_API_URL: ${{ vars.COMMERCE_API_URL }}
-  OIDC_ISSUER: ${{ vars.OIDC_ISSUER }}
-  OIDC_CLIENT_ID: ${{ vars.OIDC_CLIENT_ID }}
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   windows:
+    # Never for a pull request, including one from a fork's own "main".
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: windows-latest
     environment: release
     env:
-      AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-      AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-      AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+      HAS_KEYS: ${{ secrets.UPDATER_KEY != '' && secrets.SIGNING_PFX != '' && secrets.SIGNING_PFX_PASSWORD != '' }}
     steps:
+      - name: Explain why nothing is published
+        if: env.HAS_KEYS != 'true'
+        shell: pwsh
+        run: Write-Host '::warning::No release - the signing secrets are not set. Run infrastructure/windows/setup-release-secrets.ps1.'
       - uses: actions/checkout@v4
+        if: env.HAS_KEYS == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
+        if: env.HAS_KEYS == 'true'
         with:
           node-version: 24
-      - run: rustup toolchain install stable --profile minimal
-      - name: Check the addresses built into the application
+      - name: Prepare the build
+        if: env.HAS_KEYS == 'true'
         shell: pwsh
         run: |
-          foreach ($name in 'COMMERCE_API_URL', 'OIDC_ISSUER') {
-            if ([Environment]::GetEnvironmentVariable($name) -notlike 'https://*') { throw "$name must be an https URL" }
-          }
-          if (-not $env:OIDC_CLIENT_ID) { throw 'OIDC_CLIENT_ID is not set' }
-      - name: Prepare signing
-        shell: pwsh
+          rustup toolchain install stable --profile minimal
+          npm ci --prefix apps/desktop
+      - name: Import the signing certificate
+        if: env.HAS_KEYS == 'true'
+        shell: powershell
         env:
-          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          SIGNING_PFX: ${{ secrets.SIGNING_PFX }}
+          SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
         run: |
-          if ($env:AZURE_SIGNING_ENDPOINT) {
-            cargo install artifact-signing-cli --locked
-            $sign = @{ signCommand = "artifact-signing-cli -e $env:AZURE_SIGNING_ENDPOINT -a $env:AZURE_SIGNING_ACCOUNT -c $env:AZURE_SIGNING_PROFILE -d Commerce %1" }
-          } elseif ($env:WINDOWS_CERTIFICATE) {
-            $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
-            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
-            $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
-            $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
-            Remove-Item $pfx
-            $sign = @{ certificateThumbprint = $certificate.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' }
-          } else {
-            throw 'no Windows signing configuration'
-          }
-          @{ bundle = @{ windows = $sign } } | ConvertTo-Json -Depth 4 | Set-Content apps/desktop/signing.json
-      - name: Build and sign
-        working-directory: apps/desktop
+          $file = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:SIGNING_PFX))
+          $password = ConvertTo-SecureString $env:SIGNING_PFX_PASSWORD -AsPlainText -Force
+          Import-PfxCertificate -FilePath $file -CertStoreLocation Cert:\CurrentUser\My -Password $password | Out-Null
+          Remove-Item $file
+      - name: Build, sign and publish
+        if: env.HAS_KEYS == 'true'
+        shell: powershell
         env:
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: |
-          npm ci
-          npx tauri build --bundles nsis --config signing.json
-      - name: Verify the signatures
-        shell: pwsh
-        working-directory: apps/desktop/src-tauri/target/release
-        run: |
-          $files = @(Get-ChildItem vyrncore-commerce-desktop.exe, bundle/nsis/*.exe)
-          foreach ($file in $files) {
-            $signature = Get-AuthenticodeSignature $file
-            if ($signature.Status -ne 'Valid') { throw "$($file.Name): $($signature.Status)" }
-          }
-          Get-FileHash bundle/nsis/*.exe | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content bundle/nsis/SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer
-          path: apps/desktop/src-tauri/target/release/bundle/nsis/*
-          if-no-files-found: error
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATER_KEY }}
+        run: .\infrastructure\windows\publish-release.ps1

@@ -43,7 +43,8 @@ l'app li chiede al primo avvio. L'app è solo il client: serve un server Commerc
 raggiungibile. Per la distribuzione a terzi, `.github/workflows/release.yml` (tag `v*`) usa
 un certificato di un'autorità riconosciuta. 
 
-Per pubblicare: alzare la versione (`tauri.conf.json`, `Cargo.toml`, `package.json`), fare
+Dopo ogni CI verde su `main` la release parte da sola (una volta eseguito
+`infrastructure\windows\setup-release-secrets.ps1`). Per pubblicare a mano: alzare la versione (`tauri.conf.json`, `Cargo.toml`, `package.json`), fare
 commit e push, poi:
 
 ```powershell
