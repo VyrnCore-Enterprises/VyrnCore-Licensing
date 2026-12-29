@@ -1,6 +1,7 @@
 import { useApp } from '../api/client';
 import { version } from '../../package.json';
 import { Badge, Card, PageHeader } from '../ds';
+import { UpdateStatus } from '../shell/Update';
 
 export function Account() {
   const { me } = useApp();
@@ -27,6 +28,7 @@ export function Account() {
         <Card title="Informazioni">
           <p className="font-medium">VyrnCore Commerce {version}</p>
           <p className="text-sm text-muted">© VyrnCore S.r.l.s.</p>
+          <UpdateStatus />
         </Card>
       </div>
     </>

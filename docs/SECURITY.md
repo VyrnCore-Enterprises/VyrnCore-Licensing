@@ -82,6 +82,10 @@ richieste in memoria (non condiviso tra più istanze).
   guarda lo schermo; si disattivano dal menu dell'icona.
 - Certificato autoprodotto: vedi ADR 0008 prima di accettarlo come attendibile.
 
+## Aggiornamenti
+Le release sono pubbliche e non contengono segreti. L'app accetta solo pacchetti firmati con
+la chiave di aggiornamento (ADR 0009): proteggere quella chiave e l'accesso al repository.
+
 ## Matrice ruoli
 | Ruolo | Ambito |
 |---|---|

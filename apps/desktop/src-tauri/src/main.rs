@@ -4,6 +4,7 @@ mod auth;
 mod files;
 mod settings;
 mod tray;
+mod updates;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -207,6 +208,7 @@ fn main() {
             tray::show_window(app)
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app)
         .setup(|handle| {
             let file = handle.path().app_config_dir()?.join("settings.json");
@@ -214,6 +216,7 @@ fn main() {
             *state.saved.write().unwrap_or_else(|e| e.into_inner()) = settings::load(&file);
             *state.file.write().unwrap_or_else(|e| e.into_inner()) = file;
             tray::create(handle.handle())?;
+            updates::watch(handle.handle().clone());
             Ok(())
         })
         .on_window_event(tray::keep_running)
@@ -226,6 +229,8 @@ fn main() {
             server_status,
             get_connection,
             set_connection,
+            updates::update_available,
+            updates::install_update,
             files::save_file
         ])
         .run(tauri::generate_context!())

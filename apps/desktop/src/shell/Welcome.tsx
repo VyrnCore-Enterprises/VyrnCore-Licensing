@@ -41,7 +41,7 @@ export function Login({ session, onSignedIn, error }: { session: Session; onSign
   return (
     <Centered>
       <div className="rounded-xl border border-line bg-surface p-7 shadow-2xl shadow-black/40">
-        <span aria-hidden className="mb-5 grid size-12 place-items-center rounded-xl bg-gradient-to-br from-cyan to-accent-strong font-display text-2xl font-bold text-ink">V</span>
+        <img src="/icon.svg" alt="" className="mb-5 size-14" />
         <h1 className="text-2xl font-semibold">VyrnCore Commerce</h1>
         <p className="mt-1 mb-6 text-sm text-muted">Gestionale riservato al personale autorizzato.</p>
         {failure ? <div className="mb-4"><Alert>{describe(failure)}</Alert></div> : null}
