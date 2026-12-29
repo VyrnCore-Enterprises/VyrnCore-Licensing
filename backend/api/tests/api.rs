@@ -441,6 +441,46 @@ async fn settings_are_validated_versioned_and_audited() {
 }
 
 #[tokio::test]
+async fn the_data_key_can_be_rotated_all_or_nothing() {
+    use commerce_api::rotate;
+    let app = start(false, 1000).await;
+    let id = uuid::Uuid::new_v4();
+    let old = FieldCipher::new(&[0x11; 32]);
+    let new = FieldCipher::new(&[0x22; 32]);
+    let sealed = old.encrypt("RSSMRA80A01H501U", id.as_bytes()).unwrap();
+    sqlx::query(
+        "INSERT INTO commerce.customers (id, kind, name, tax_code_enc) VALUES ($1, 'person', 'R', $2)",
+    )
+    .bind(id)
+    .bind(&sealed)
+    .execute(&app.owner)
+    .await
+    .unwrap();
+    let stored = || async {
+        sqlx::query_scalar::<_, Vec<u8>>(
+            "SELECT tax_code_enc FROM commerce.customers WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&app.owner)
+        .await
+        .unwrap()
+    };
+
+    // A wrong current key changes nothing.
+    assert!(rotate::data_key(&app.owner, &new, &old).await.is_err());
+    assert_eq!(stored().await, sealed);
+
+    let done = rotate::data_key(&app.owner, &old, &new).await.unwrap();
+    assert_eq!(done.customers, 1);
+    assert_eq!(
+        new.decrypt(stored().await.as_slice(), id.as_bytes())
+            .unwrap(),
+        "RSSMRA80A01H501U"
+    );
+    app.close().await;
+}
+
+#[tokio::test]
 async fn audit_log_cannot_be_rewritten_even_by_the_owner() {
     let app = start(false, 1000).await;
     for statement in [

@@ -21,8 +21,8 @@
 ## Fase 2
 - **Prezzi e importi:** calcolati dal server; modificarli richiede `pricing.write`.
 - **Codice fiscale:** AES-256-GCM, legato alla riga. La chiave `DATA_ENCRYPTION_KEY` va
-  in un secret manager e in un backup separato: persa la chiave, il dato è perso. La
-  rotazione della chiave non è ancora implementata.
+  in un secret manager e in un backup separato: persa la chiave, il dato è perso. Si cambia
+  con `commerce-api rotate-data-key` (vedi `DEPLOYMENT.md`).
 - **GDPR:** l'audit dei clienti registra i campi modificati, non i valori; l'anonimizzazione
   cancella i dati personali. Gli ordini conservano intestazione e P.IVA; restano anche le
   note libere scritte sugli ordini, da non usare per dati personali.

@@ -7,6 +7,7 @@ use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
+use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_notification::NotificationExt;
 
 const PAGES: [(&str, &str); 7] = [
@@ -60,6 +61,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         !state.saved().notifications_off,
         None::<&str>,
     )?;
+    let autostart = CheckMenuItem::with_id(
+        app,
+        "autostart",
+        "Avvia con Windows",
+        true,
+        app.autolaunch().is_enabled().unwrap_or(false),
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Esci e chiudi tutto", true, None::<&str>)?;
     let menu = Menu::new(app)?;
     menu.append(&open)?;
@@ -70,10 +79,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&server)?;
     menu.append(&notifications)?;
+    menu.append(&autostart)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&quit)?;
 
     let checkbox = notifications.clone();
+    let startup = autostart.clone();
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("VyrnCore Commerce")
         .menu(&menu)
@@ -84,6 +95,23 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "notifications" => {
                 let off = !checkbox.is_checked().unwrap_or(true);
                 app.state::<App>().update(|s| s.notifications_off = off);
+            }
+            "autostart" => {
+                let launcher = app.autolaunch();
+                let changed = if startup.is_checked().unwrap_or(false) {
+                    launcher.enable()
+                } else {
+                    launcher.disable()
+                };
+                if changed.is_err() {
+                    notify(
+                        app,
+                        "Avvio con Windows",
+                        "Impossibile cambiare l’impostazione.",
+                    );
+                }
+                // The tick always tells the truth.
+                let _ = startup.set_checked(launcher.is_enabled().unwrap_or(false));
             }
             route if PAGES.iter().any(|(r, _)| *r == route) => open_page(app, route),
             _ => {}

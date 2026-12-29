@@ -9,7 +9,7 @@ test('navigation by keyboard, both themes, every section', async ({ page }, info
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await page.keyboard.press('Control+k');
-  await page.getByLabel('Cerca una sezione').fill('ordi');
+  await page.getByLabel('Cerca sezioni, clienti e prodotti').fill('ordi');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Ordini', exact: true })).toBeVisible();
 

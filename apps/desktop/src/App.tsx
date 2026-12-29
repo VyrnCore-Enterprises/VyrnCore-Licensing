@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
-import { AppContext, type Me, call, describe } from './api/client';
+import { useMemo, useState } from 'react';
+import { ApiError, AppContext, type Me, call, describe } from './api/client';
 import type { Session } from './api/session';
 import { Alert, Button } from './ds';
 import { Shell } from './shell/Shell';
@@ -22,8 +23,26 @@ import { Pricing } from './pages/Pricing';
 import { ProductDetail } from './pages/ProductDetail';
 import { SettingsPage } from './pages/Settings';
 
-export function App({ session }: { session: Session }) {
+export function App({ session: raw }: { session: Session }) {
   const client = useQueryClient();
+  const [expired, setExpired] = useState(false);
+  // An expired token ends the session: better the sign-in page than every screen failing.
+  const session = useMemo<Session>(
+    () => ({
+      ...raw,
+      request: async (...args) => {
+        const response = await raw.request(...args);
+        if (response.status === 401) {
+          await raw.signOut();
+          setExpired(true);
+          client.clear();
+          client.setQueryData(['signed-in'], false);
+        }
+        return response;
+      },
+    }),
+    [raw, client],
+  );
   const signedIn = useQuery({ queryKey: ['signed-in'], queryFn: () => session.isSignedIn() });
   const me = useQuery({
     queryKey: ['me'],
@@ -41,7 +60,16 @@ export function App({ session }: { session: Session }) {
     return <p className="p-10 text-sm text-muted">Caricamento…</p>;
   }
   if (!signedIn.data) {
-    return <Login session={session} onSignedIn={() => signedIn.refetch()} error={signedIn.error} />;
+    return (
+      <Login
+        session={session}
+        onSignedIn={() => {
+          setExpired(false);
+          signedIn.refetch();
+        }}
+        error={expired ? new ApiError(401, 'unauthorized', '') : signedIn.error}
+      />
+    );
   }
   if (me.error || !me.data) {
     return (

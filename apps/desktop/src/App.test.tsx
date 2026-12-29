@@ -61,4 +61,12 @@ describe('App', () => {
     }));
     expect((await screen.findByRole('alert')).textContent).toContain('subject abc');
   });
+
+  it('returns to the sign-in page when the session has expired', async () => {
+    const signOut = vi.fn(async () => {});
+    open(fakeSession([], { signOut, request: async () => ({ status: 401, body: { code: 'unauthorized' } }) }));
+    expect(await screen.findByRole('button', { name: /Accedi/ })).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('sessione è scaduta');
+    expect(signOut).toHaveBeenCalled();
+  });
 });

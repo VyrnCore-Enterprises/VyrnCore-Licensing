@@ -18,3 +18,8 @@ certificato di un'autorità riconosciuta (`release.yml`).
 
 **Indirizzi del server.** Si possono inserire al primo avvio; https obbligatorio, http solo
 verso lo stesso computer. Il cambio è consentito solo senza sessione aperta.
+
+## Aggiunta: avvio e finestra
+`tauri-plugin-autostart` scrive la voce nel registro dell'utente solo se lo si sceglie, con
+`--hidden`; il disinstallatore la rimuove. `tauri-plugin-window-state` salva posizione e
+dimensioni, non la visibilità. Sono plugin ufficiali Tauri, usati solo dal processo Rust.

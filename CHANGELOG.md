@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+### Uso quotidiano e sicurezza
+- Sessione scaduta: si torna alla schermata di accesso, con il motivo.
+- Ctrl+K cerca anche clienti e prodotti.
+- «Avvia con Windows» nel menu dell'area di notifica: parte senza aprire la finestra.
+- La finestra ricorda posizione e dimensioni.
+- Server: `commerce-api rotate-data-key` cambia la chiave di cifratura.
+
 ### Desktop, installer e grafica
 - L'installer e la disinstallazione chiudono l'app prima di toccarne i file (`--quit`).
 - Icona dell'applicazione anche sul programma di disinstallazione.

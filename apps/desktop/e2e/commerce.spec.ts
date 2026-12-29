@@ -33,6 +33,13 @@ test('from a new product to a confirmed order on the dashboard', async ({ page }
   await page.getByRole('button', { name: 'Crea cliente' }).click();
   await expect(page.getByRole('heading', { name: 'Cliente di prova S.r.l.' })).toBeVisible();
 
+  // Ctrl+K finds the customer by name.
+  await page.getByRole('link', { name: 'Ordini' }).click();
+  await page.keyboard.press('Control+k');
+  await page.getByLabel('Cerca sezioni, clienti e prodotti').fill('di prova');
+  await page.getByRole('dialog').getByRole('button', { name: /Cliente di prova/ }).click();
+  await expect(page.getByRole('heading', { name: 'Cliente di prova S.r.l.' })).toBeVisible();
+
   await page.getByRole('link', { name: 'Ordini' }).click();
   await page.getByRole('link', { name: 'Nuovo ordine' }).click();
   await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Cliente di prova S.r.l.' });

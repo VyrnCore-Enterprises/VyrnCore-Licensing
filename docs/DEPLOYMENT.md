@@ -30,6 +30,19 @@ al punto 6 (con IPv6 o userland-proxy può non accadere).
 Aggiornamento: backup, `migrate`, `up -d --build`. Le migrazioni vanno solo avanti: per
 tornare indietro si ripristina il backup. Mai usare `dev-issuer` o dati di prova.
 
+## Rotazione della chiave di cifratura
+Cifra codici fiscali e segreti dei webhook con una chiave nuova. O tutto o niente: con la
+chiave attuale sbagliata non cambia nulla.
+
+1. Fare il backup e fermare l'API: `docker compose --env-file production.env stop api`.
+2. Nella shell, senza scriverle nella cronologia, esportare `DATA_ENCRYPTION_KEY` (attuale)
+   e `NEW_DATA_ENCRYPTION_KEY` (`openssl rand -hex 32`).
+3. `docker compose --env-file production.env run --rm -e DATA_ENCRYPTION_KEY -e NEW_DATA_ENCRYPTION_KEY migrate rotate-data-key`
+4. Mettere la chiave nuova in `production.env` e nel secret manager, poi `up -d`.
+
+Conservare la chiave vecchia finché esistono backup fatti prima della rotazione.
+Il comando è coperto da un test; la procedura con Docker non è stata provata.
+
 ## Desktop (Windows)
 Installer firmato con il certificato proprio (ADR 0008), sul PC di rilascio:
 

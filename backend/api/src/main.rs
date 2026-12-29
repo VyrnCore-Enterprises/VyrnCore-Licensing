@@ -6,11 +6,17 @@ use commerce_api::{
         integrations::{Integrations, outbound},
         subscriptions,
     },
+    rotate,
 };
-use commerce_platform::{auth::TokenVerifier, config::Config, db, secrets::FieldCipher};
+use commerce_platform::{
+    auth::TokenVerifier,
+    config::Config,
+    db,
+    secrets::{FieldCipher, parse_key},
+};
 use std::{net::SocketAddr, sync::Arc};
 
-const USAGE: &str = "usage: commerce-api [serve | migrate | healthcheck | bootstrap-admin <subject> <email> <name>]";
+const USAGE: &str = "usage: commerce-api [serve | migrate | healthcheck | rotate-data-key | bootstrap-admin <subject> <email> <name>]";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -43,6 +49,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .send()
                 .await?
                 .error_for_status()?;
+            Ok(())
+        }
+        // With the server stopped. Keys come from the environment, never from arguments.
+        ["rotate-data-key"] => {
+            let cipher = |name: &str| -> Result<FieldCipher, String> {
+                let value = std::env::var(name).map_err(|_| format!("{name} is missing"))?;
+                let key = parse_key(&value).ok_or(format!("{name}: expected 64 hex characters"))?;
+                Ok(FieldCipher::new(&key))
+            };
+            let old = cipher("DATA_ENCRYPTION_KEY")?;
+            let new = cipher("NEW_DATA_ENCRYPTION_KEY")?;
+            let owner = db::connect(&std::env::var("MIGRATION_DATABASE_URL")?).await?;
+            let done = rotate::data_key(&owner, &old, &new).await?;
+            println!(
+                "re-encrypted: {} customers, {} webhook endpoints. Now set DATA_ENCRYPTION_KEY to the new key.",
+                done.customers, done.webhook_endpoints
+            );
             Ok(())
         }
         ["bootstrap-admin", subject, email, name] => {

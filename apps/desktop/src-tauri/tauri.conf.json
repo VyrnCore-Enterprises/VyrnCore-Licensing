@@ -11,7 +11,8 @@
   },
   "app": {
     "windows": [
-      { "title": "VyrnCore Commerce", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 600 }
+      { "visible": false,
+        "title": "VyrnCore Commerce", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 600 }
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"

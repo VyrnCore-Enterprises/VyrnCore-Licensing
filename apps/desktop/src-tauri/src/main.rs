@@ -11,6 +11,7 @@ use serde_json::Value;
 use settings::{Connection, Saved, require_secure};
 use std::{path::PathBuf, sync::RwLock, time::Duration};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_window_state::StateFlags;
 use tokio::sync::Mutex;
 use url::Url;
 
@@ -144,6 +145,8 @@ async fn api_request(
 
 /// Command line argument that closes the application.
 const QUIT: &str = "--quit";
+/// Passed when Windows starts the application at sign-in: it stays in the notification area.
+const HIDDEN: &str = "--hidden";
 
 #[tauri::command]
 fn notify(app: AppHandle, title: String, body: String) {
@@ -225,6 +228,16 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![HIDDEN]),
+        ))
+        // Size and position only: whether the window shows is decided below.
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app)
         .setup(|handle| {
@@ -237,6 +250,9 @@ fn main() {
             *state.saved.write().unwrap_or_else(|e| e.into_inner()) = settings::load(&file);
             *state.file.write().unwrap_or_else(|e| e.into_inner()) = file;
             tray::create(handle.handle())?;
+            if !std::env::args().any(|a| a == HIDDEN) {
+                tray::show_window(handle.handle());
+            }
             updates::watch(handle.handle().clone());
             Ok(())
         })
