@@ -6,7 +6,7 @@ import {
   type PriceRecord, type Product, type ProductDetail as Detail, billingLabel, decimalInput, money,
 } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table, inputClass } from '../ds';
+import { Alert, Badge, Button, Card, PageHeader, Table, inputClass, Empty } from '../ds';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 import { Attachments } from './Attachments';
 import { Features } from './Features';
@@ -26,8 +26,8 @@ export function ProductDetail() {
         const { assets, bundle_items, id: _, ...fields } = data;
         return (
           <>
-            <PageHeader title={data.name} description={data.sku} />
-            <div className="max-w-5xl space-y-4">
+            <PageHeader back={{ to: '/catalog', label: 'Catalogo' }} title={data.name} description={data.sku} />
+            <div className="space-y-4">
               <Card title="Scheda prodotto">
                 <ProductForm
                   key={data.version}
@@ -115,7 +115,7 @@ function Plans({ productId }: { productId: string }) {
         {(rows) => (
           <div className="space-y-3">
             {rows.map((plan) => <PlanRow key={plan.id} plan={plan} writable={writable} />)}
-            {rows.length === 0 && <p className="text-sm text-muted">Nessun piano: il prodotto non è ordinabile.</p>}
+            {rows.length === 0 && <Empty>Nessun piano: il prodotto non è ordinabile.</Empty>}
           </div>
         )}
       </Loaded>

@@ -6,6 +6,9 @@ import type { Session } from './api/session';
 import { tauriSession } from './api/tauri';
 import { App } from './App';
 import './ds/theme.css';
+import { paint } from './shell/theme';
+
+paint();
 
 async function chooseSession(): Promise<Session> {
   if (isTauri()) return tauriSession;

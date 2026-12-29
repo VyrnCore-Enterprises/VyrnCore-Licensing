@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Order, type OrderSummary, type Totals, labels, money, percent } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
+import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 import { OrderPayments } from './Payments';
 
@@ -43,7 +43,7 @@ export function Orders() {
                       </tr>
                     ))}
                   </Table>
-                  {rows.length === 0 && <p className="mt-3 text-sm text-muted">Nessun ordine.</p>}
+                  {rows.length === 0 && <Empty>Nessun ordine.</Empty>}
                 </>
               )}
             </Loaded>
@@ -103,8 +103,8 @@ export function OrderDetail() {
     <Loaded query={order}>
       {(o) => (
         <>
-          <PageHeader title={o.number} description={`${o.billing_name}${o.billing_vat ? ` · ${o.billing_vat}` : ''}`} />
-          <div className="max-w-5xl space-y-4">
+          <PageHeader back={{ to: '/orders', label: 'Ordini' }} title={o.number} description={`${o.billing_name}${o.billing_vat ? ` · ${o.billing_vat}` : ''}`} />
+          <div className="space-y-4">
             <Card>
               <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
                 <Badge tone={o.status === 'cancelled' ? 'danger' : 'accent'}>{labels[o.status]}</Badge>

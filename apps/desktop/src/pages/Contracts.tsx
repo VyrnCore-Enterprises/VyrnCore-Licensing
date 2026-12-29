@@ -4,7 +4,7 @@ import { describe, useApp } from '../api/client';
 import { type CustomerSummary, CURRENCIES, DECIMAL_PATTERN, type Product, decimalInput, money } from '../api/commerce';
 import { type Contract, type ContractDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass } from '../ds';
+import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 import { Attachments } from './Attachments';
 
@@ -13,7 +13,7 @@ const state = (c: Contract) =>
     : <Badge tone={c.status === 'active' ? 'success' : 'neutral'}>{engineLabels[c.status]}</Badge>;
 
 export function ContractTable({ rows }: { rows: Contract[] }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">Nessun contratto.</p>;
+  if (rows.length === 0) return <Empty>Nessun contratto.</Empty>;
   return (
     <Table headers={['Numero', 'Titolo', 'Cliente', 'Stato', 'Scadenza', 'Valore']}>
       {rows.map((c) => (
@@ -38,20 +38,20 @@ export function Contracts() {
   return (
     <>
       <PageHeader title="Contratti" />
-      <div className="max-w-6xl space-y-4">
-        <Card>
-          <Loaded query={contracts}>{(rows) => <ContractTable rows={rows} />}</Loaded>
-        </Card>
+      <div className="space-y-4">
         {can('contracts.write') && can('customers.read') && (
-          <Card title="Nuovo contratto">
+          <CreatePanel title="Nuovo contratto">
             <ContractForm
               submitLabel="Crea contratto"
               pending={send.isPending}
               error={send.error}
               onSubmit={(body) => send.mutate({ method: 'POST', path: '/contracts', body }, { onSuccess: ({ id }) => navigate(`/contracts/${id}`) })}
             />
-          </Card>
+          </CreatePanel>
         )}
+        <Card>
+          <Loaded query={contracts}>{(rows) => <ContractTable rows={rows} />}</Loaded>
+        </Card>
       </div>
     </>
   );
@@ -127,8 +127,8 @@ export function ContractDetail() {
     <Loaded query={contract}>
       {(c) => (
         <>
-          <PageHeader title={c.title} description={`${c.number} · ${c.customer_name}`} />
-          <div className="max-w-5xl space-y-4">
+          <PageHeader back={{ to: '/contracts', label: 'Contratti' }} title={c.title} description={`${c.number} · ${c.customer_name}`} />
+          <div className="space-y-4">
             <Card>
               <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
                 {state(c)}

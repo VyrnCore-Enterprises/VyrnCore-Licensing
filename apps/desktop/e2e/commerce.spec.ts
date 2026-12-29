@@ -6,6 +6,7 @@ test('from a new product to a confirmed order on the dashboard', async ({ page }
   await page.getByRole('button', { name: 'Test — Super Administrator' }).click();
 
   await page.getByRole('link', { name: 'Catalogo' }).click();
+  await page.locator('summary', { hasText: 'Nuovo prodotto' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('SUITE-PRO');
   await page.getByLabel('Nome prodotto').fill('Suite Pro di prova');
   await page.getByLabel('Stato', { exact: true }).selectOption('active');
@@ -27,6 +28,7 @@ test('from a new product to a confirmed order on the dashboard', async ({ page }
   await page.screenshot({ path: info.outputPath('product.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Clienti' }).click();
+  await page.locator('summary', { hasText: 'Nuovo cliente' }).click();
   await page.getByLabel('Ragione sociale').fill('Cliente di prova S.r.l.');
   await page.getByRole('button', { name: 'Crea cliente' }).click();
   await expect(page.getByRole('heading', { name: 'Cliente di prova S.r.l.' })).toBeVisible();

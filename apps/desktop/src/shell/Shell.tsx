@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bell, LogOut, Plus, Search } from 'lucide-react';
+import { Bell, LogOut, Monitor, Moon, Plus, Search, Sun } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useApp } from '../api/client';
 import { useActivity } from './activity';
 import { CommandPalette } from './CommandPalette';
 import { sections } from './navigation';
+import { themes, useTheme } from './theme';
 import { UpdateButton } from './Update';
 
 export function Shell({ onSignOut, children }: { onSignOut: () => void; children: ReactNode }) {
@@ -13,6 +14,9 @@ export function Shell({ onSignOut, children }: { onSignOut: () => void; children
   const [searching, setSearching] = useState(false);
   const [bell, setBell] = useState(false);
   const activity = useActivity();
+  const [theme, setTheme] = useTheme(session);
+  const ThemeIcon = { system: Monitor, light: Sun, dark: Moon }[theme];
+  const nextTheme = themes[(themes.findIndex(([t]) => t === theme) + 1) % themes.length];
   const { pathname } = useLocation();
   const server = useQuery({
     queryKey: ['server'],
@@ -100,6 +104,9 @@ export function Shell({ onSignOut, children }: { onSignOut: () => void; children
             </span>
           )}
           <UpdateButton />
+          <button type="button" title={`Aspetto: ${themes.find(([t]) => t === theme)![1]}. Clic per: ${nextTheme[1]}`} aria-label="Cambia aspetto" onClick={() => setTheme(nextTheme[0])} className="grid size-9 place-items-center rounded-md border border-line hover:bg-raised">
+            <ThemeIcon size={17} aria-hidden />
+          </button>
           {can('orders.write') && (
             <Link to="/orders/new" className="inline-flex items-center gap-1.5 rounded-md bg-accent-strong px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent">
               <Plus size={16} aria-hidden />

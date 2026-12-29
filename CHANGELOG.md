@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Desktop, installer e grafica
+- L'installer e la disinstallazione chiudono l'app prima di toccarne i file (`--quit`).
+- Icona dell'applicazione anche sul programma di disinstallazione.
+- Tema chiaro, scuro o come Windows.
+- Moduli di creazione richiudibili, ricerca, stati vuoti e di caricamento, ritorno all'elenco.
+
 ### Desktop 0.3.0
 - Nuova icona.
 - Release automatica dopo ogni CI verde su `main`.

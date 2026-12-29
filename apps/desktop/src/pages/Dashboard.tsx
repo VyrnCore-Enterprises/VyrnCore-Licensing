@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { type Dashboard as Data, labels, money } from '../api/commerce';
 import { useApp } from '../api/client';
 import { useGet } from '../api/hooks';
-import { Badge, Card, PageHeader, Table } from '../ds';
+import { Badge, Card, PageHeader, Table, Empty } from '../ds';
 import { Loaded } from '../ds/forms';
 import { MonthlyChart } from './MonthlyChart';
 import type { Metrics } from './Reports';
@@ -86,7 +86,7 @@ export function Dashboard() {
                         </li>
                       ))}
                     </ol>
-                    {data.top_products.length === 0 && <p className="text-sm text-muted">Nessuna vendita confermata.</p>}
+                    {data.top_products.length === 0 && <Empty>Nessuna vendita confermata.</Empty>}
                   </Card>
                 </div>
               </div>
@@ -101,7 +101,7 @@ export function Dashboard() {
                     </tr>
                   ))}
                 </Table>
-                {data.recent_orders.length === 0 && <p className="mt-3 text-sm text-muted">Nessun ordine.</p>}
+                {data.recent_orders.length === 0 && <Empty>Nessun ordine.</Empty>}
               </Card>
               <p className="text-xs text-muted">Vendite: ordini confermati o evasi. Incassato: pagamenti riusciti meno rimborsi. MRR e ARR: abbonamenti paganti, IVA esclusa.</p>
             </div>

@@ -40,7 +40,7 @@ export function Integrations() {
   return (
     <>
       <PageHeader title="Integrazioni" description="Sito web, pagamenti e notifiche. Le credenziali si configurano sul server, non qui." />
-      <div className="max-w-6xl space-y-4">
+      <div className="space-y-4">
         <Card title="Stato">
           <Loaded query={status}>
             {(s) => (

@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Customer, type CustomerSummary, type OrderSummary, labels, money } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass } from '../ds';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
+import { Loaded, SelectInput, TextInput, SearchInput } from '../ds/forms';
 import { CustomerRecords } from './CustomerRecords';
 import { WebsiteAccount } from './Integrations';
 
@@ -26,9 +26,20 @@ export function Customers() {
   return (
     <>
       <PageHeader title="Clienti" description="Persone e aziende." />
-      <div className="max-w-5xl space-y-4">
+      <div className="space-y-4">
+        {can('customers.write') && (
+          <CreatePanel title="Nuovo cliente">
+            <CustomerForm
+              initial={empty}
+              submitLabel="Crea cliente"
+              pending={send.isPending}
+              error={send.error}
+              onSubmit={(body) => send.mutate({ method: 'POST', path: '/customers', body }, { onSuccess: ({ id }) => navigate(`/customers/${id}`) })}
+            />
+          </CreatePanel>
+        )}
         <Card title="Anagrafiche">
-          <TextInput label="Cerca per nome, email o P.IVA" value={q} onChange={setQ} />
+          <SearchInput label="Cerca per nome, email o P.IVA" value={q} onChange={setQ} />
           <div className="mt-4">
             <Loaded query={customers}>
               {(rows) => (
@@ -44,23 +55,12 @@ export function Customers() {
                       </tr>
                     ))}
                   </Table>
-                  {rows.length === 0 && <p className="mt-3 text-sm text-muted">Nessun cliente.</p>}
+                  {rows.length === 0 && <Empty>Nessun cliente.</Empty>}
                 </>
               )}
             </Loaded>
           </div>
         </Card>
-        {can('customers.write') && (
-          <Card title="Nuovo cliente">
-            <CustomerForm
-              initial={empty}
-              submitLabel="Crea cliente"
-              pending={send.isPending}
-              error={send.error}
-              onSubmit={(body) => send.mutate({ method: 'POST', path: '/customers', body }, { onSuccess: ({ id }) => navigate(`/customers/${id}`) })}
-            />
-          </Card>
-        )}
       </div>
     </>
   );
@@ -143,8 +143,8 @@ export function CustomerDetail() {
         const anonymised = fields.status === 'anonymised';
         return (
           <>
-            <PageHeader title={fields.name} description={labels[fields.kind]} />
-            <div className="max-w-5xl space-y-4">
+            <PageHeader back={{ to: '/customers', label: 'Clienti' }} title={fields.name} description={labels[fields.kind]} />
+            <div className="space-y-4">
               <Card title="Anagrafica">
                 <CustomerForm
                   key={fields.version}

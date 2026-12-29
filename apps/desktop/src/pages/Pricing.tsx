@@ -28,7 +28,7 @@ export function Pricing() {
   return (
     <>
       <PageHeader title="Prezzi e piani" description="I piani si creano dalla scheda del prodotto." />
-      <div className="max-w-5xl space-y-4">
+      <div className="space-y-4">
         {send.error && <Alert>{describe(send.error)}</Alert>}
         <Card title="Listino (IVA esclusa)">
           <Loaded query={plans}>

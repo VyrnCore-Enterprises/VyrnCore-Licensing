@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Category, type Product, labels } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
-import { Loaded, TextInput } from '../ds/forms';
+import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
+import { Loaded, TextInput, SearchInput } from '../ds/forms';
 import { ProductForm, emptyProduct } from './ProductForm';
 
 export function Catalog() {
@@ -20,9 +20,23 @@ export function Catalog() {
   return (
     <>
       <PageHeader title="Catalogo" description="Prodotti, servizi e bundle." />
-      <div className="max-w-5xl space-y-4">
+      <div className="space-y-4">
+        {writable && (
+          <CreatePanel title="Nuovo prodotto">
+            <ProductForm
+              initial={emptyProduct}
+              categories={categories.data ?? []}
+              submitLabel="Crea prodotto"
+              pending={send.isPending}
+              error={send.error}
+              onSubmit={(body) =>
+                send.mutate({ method: 'POST', path: '/products', body }, { onSuccess: ({ id }) => navigate(`/catalog/${id}`) })
+              }
+            />
+          </CreatePanel>
+        )}
         <Card title="Prodotti">
-          <TextInput label="Cerca per nome o SKU" value={q} onChange={setQ} />
+          <SearchInput label="Cerca per nome o SKU" value={q} onChange={setQ} />
           <div className="mt-4">
             <Loaded query={products}>
               {(rows) => (
@@ -41,32 +55,18 @@ export function Catalog() {
                       </tr>
                     ))}
                   </Table>
-                  {rows.length === 0 && <p className="mt-3 text-sm text-muted">Nessun prodotto.</p>}
+                  {rows.length === 0 && <Empty>Nessun prodotto.</Empty>}
                 </>
               )}
             </Loaded>
           </div>
         </Card>
         {writable && (
-          <>
-            <Card title="Nuovo prodotto">
-              <ProductForm
-                initial={emptyProduct}
-                categories={categories.data ?? []}
-                submitLabel="Crea prodotto"
-                pending={send.isPending}
-                error={send.error}
-                onSubmit={(body) =>
-                  send.mutate({ method: 'POST', path: '/products', body }, { onSuccess: ({ id }) => navigate(`/catalog/${id}`) })
-                }
-              />
-            </Card>
             <Card title="Categorie">
               <p className="mb-3 text-sm text-muted">{categories.data?.map((c) => c.name).join(', ') || 'Nessuna categoria.'}</p>
               <CategoryForm value={category} onChange={setCategory} />
               {categories.error && <Alert>{describe(categories.error)}</Alert>}
             </Card>
-          </>
         )}
       </div>
     </>

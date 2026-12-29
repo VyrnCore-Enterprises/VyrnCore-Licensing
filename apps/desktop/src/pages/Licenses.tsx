@@ -4,14 +4,14 @@ import { describe, useApp } from '../api/client';
 import type { CustomerSummary, Product } from '../api/commerce';
 import { type Entitlement, type License, type LicenseDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
+import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 
 const tone = (status: string) => (status === 'active' ? 'success' : status === 'revoked' ? 'danger' : 'neutral');
 
 export function LicenseTable({ rows }: { rows: License[] }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">Nessuna licenza.</p>;
+  if (rows.length === 0) return <Empty>Nessuna licenza.</Empty>;
   return (
     <Table headers={['Prodotto', 'Cliente', 'Chiave', 'Stato', 'Attivazioni', 'Scadenza']}>
       {rows.map((l) => (
@@ -31,7 +31,7 @@ export function LicenseTable({ rows }: { rows: License[] }) {
 export function EntitlementTable({ rows, showCustomer = true }: { rows: Entitlement[]; showCustomer?: boolean }) {
   const { can } = useApp();
   const send = useSend();
-  if (rows.length === 0) return <p className="text-sm text-muted">Nessun diritto.</p>;
+  if (rows.length === 0) return <Empty>Nessun diritto.</Empty>;
   return (
     <>
       <Table headers={[...(showCustomer ? ['Cliente'] : []), 'Prodotto', 'Funzionalità', 'Limite', 'Origine', 'Validità', '']}>
@@ -63,7 +63,7 @@ export function Licenses() {
   return (
     <>
       <PageHeader title="Licenze" description="La validità è decisa dal server. Le funzionalità di un prodotto si definiscono nella sua scheda." />
-      <div className="max-w-6xl space-y-4">
+      <div className="space-y-4">
         <Card title="Licenze">
           <Loaded query={licenses}>{(rows) => <LicenseTable rows={rows} />}</Loaded>
         </Card>
@@ -85,7 +85,7 @@ function Issue() {
   const [seats, setSeats] = useState('1');
   const [expiry, setExpiry] = useState('');
   return (
-    <Card title="Emetti licenza manuale">
+    <CreatePanel title="Emetti licenza manuale">
       <p className="mb-3 text-sm text-muted">Fuori da un ordine: sostituzioni, partner, uso interno. Resta nell’audit.</p>
       <form
         className="grid items-end gap-4 sm:grid-cols-4"
@@ -105,7 +105,7 @@ function Issue() {
         <div><Button type="submit" variant="secondary" disabled={send.isPending}>Emetti licenza</Button></div>
         {send.error && <Alert>{describe(send.error)}</Alert>}
       </form>
-    </Card>
+    </CreatePanel>
   );
 }
 
@@ -127,8 +127,8 @@ function Manage({ license: l }: { license: Detail }) {
 
   return (
     <>
-      <PageHeader title={`Licenza ${l.product_name}`} description={l.customer_name} />
-      <div className="max-w-5xl space-y-4">
+      <PageHeader back={{ to: '/licenses', label: 'Licenze' }} title={`Licenza ${l.product_name}`} description={l.customer_name} />
+      <div className="space-y-4">
         <Card>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Badge tone={tone(l.status)}>{engineLabels[l.status]}</Badge>
@@ -156,7 +156,7 @@ function Manage({ license: l }: { license: Detail }) {
           {error && <Alert>{describe(error)}</Alert>}
         </Card>
         <Card title="Dispositivi">
-          {l.activations.length === 0 ? <p className="text-sm text-muted">Nessuna attivazione.</p> : (
+          {l.activations.length === 0 ? <Empty>Nessuna attivazione.</Empty> : (
             <Table headers={['Dispositivo', 'Ultimo contatto', 'Stato', '']}>
               {l.activations.map((a) => (
                 <tr key={a.id}>

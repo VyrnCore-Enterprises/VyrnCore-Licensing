@@ -1,10 +1,13 @@
 import { useApp } from '../api/client';
+import { SelectInput } from '../ds/forms';
+import { type Theme, themes, useTheme } from '../shell/theme';
 import { version } from '../../package.json';
 import { Badge, Card, PageHeader } from '../ds';
 import { UpdateStatus } from '../shell/Update';
 
 export function Account() {
-  const { me } = useApp();
+  const { me, session } = useApp();
+  const [theme, setTheme] = useTheme(session);
   return (
     <>
       <PageHeader title="Il mio account" description="Identità e permessi verificati dal server." />
@@ -16,6 +19,11 @@ export function Account() {
             {me.roles.map((role) => (
               <Badge key={role} tone="accent">{role}</Badge>
             ))}
+          </div>
+        </Card>
+        <Card title="Aspetto">
+          <div className="max-w-xs">
+            <SelectInput label="Tema" value={theme} onChange={(v) => setTheme(v as Theme)} options={themes} />
           </div>
         </Card>
         <Card title="Permessi effettivi">

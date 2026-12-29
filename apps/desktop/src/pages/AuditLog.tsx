@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { type AuditEntry, describe, useApp } from '../api/client';
-import { Alert, Button, Card, Table } from '../ds';
+import { Alert, Button, Card, Table, Empty } from '../ds';
 
 const PAGE = 50;
 
@@ -36,7 +36,7 @@ export function AuditLog() {
           </tr>
         ))}
       </Table>
-      {!log.isPending && entries.length === 0 && <p className="mt-3 text-sm text-muted">Nessuna operazione.</p>}
+      {!log.isPending && entries.length === 0 && <Empty>Nessuna operazione.</Empty>}
       {log.hasNextPage && (
         <Button variant="secondary" className="mt-4" onClick={() => log.fetchNextPage()}>
           Carica precedenti

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { type ButtonHTMLAttributes, type ReactNode, useId } from 'react';
 
 export const inputClass =
@@ -88,10 +89,32 @@ export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'succes
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/** A form that stays out of the way until it is wanted. */
+export function CreatePanel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-line bg-surface open:border-accent/50">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-[15px] font-semibold select-none hover:bg-raised/60 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="grid size-6 place-items-center rounded-md bg-accent-strong text-lg leading-none text-white transition-transform group-open:rotate-45">+</span>
+        {title}
+      </summary>
+      <div className="border-t border-line p-5">{children}</div>
+    </details>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{children}</p>;
+}
+
+export function PageHeader({ title, description, actions, back }: { title: string; description?: string; actions?: ReactNode; back?: { to: string; label: string } }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
+        {back && (
+          <Link to={back.to} className="mb-1 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
+            <span aria-hidden>‹</span> {back.label}
+          </Link>
+        )}
         <h1 className="text-[28px] leading-tight font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
       </div>

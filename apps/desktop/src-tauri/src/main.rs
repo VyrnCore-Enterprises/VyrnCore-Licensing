@@ -142,6 +142,9 @@ async fn api_request(
     Ok(ApiResponse { status, body })
 }
 
+/// Command line argument that closes the application.
+const QUIT: &str = "--quit";
+
 #[tauri::command]
 fn notify(app: AppHandle, title: String, body: String) {
     tray::notify(&app, &title, &body);
@@ -150,6 +153,15 @@ fn notify(app: AppHandle, title: String, body: String) {
 #[tauri::command]
 async fn server_status(app: State<'_, App>) -> Result<bool, String> {
     Ok(app.server_reachable().await)
+}
+
+#[tauri::command]
+fn set_theme(app: AppHandle, theme: Option<String>) {
+    app.set_theme(match theme.as_deref() {
+        Some("light") => Some(tauri::Theme::Light),
+        Some("dark") => Some(tauri::Theme::Dark),
+        _ => None,
+    });
 }
 
 #[tauri::command]
@@ -204,13 +216,22 @@ fn main() {
     };
     tauri::Builder::default()
         // Must come first: a second start brings the running one forward instead.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            tray::show_window(app)
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            // The uninstaller asks the running application to close.
+            if args.iter().any(|a| a == QUIT) {
+                app.exit(0);
+            } else {
+                tray::show_window(app);
+            }
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(app)
         .setup(|handle| {
+            // Asked to close, but nothing was running.
+            if std::env::args().any(|a| a == QUIT) {
+                std::process::exit(0);
+            }
             let file = handle.path().app_config_dir()?.join("settings.json");
             let state = handle.state::<App>();
             *state.saved.write().unwrap_or_else(|e| e.into_inner()) = settings::load(&file);
@@ -228,6 +249,7 @@ fn main() {
             notify,
             server_status,
             get_connection,
+            set_theme,
             set_connection,
             updates::update_available,
             updates::install_update,

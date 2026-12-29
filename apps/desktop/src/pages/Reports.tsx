@@ -71,7 +71,7 @@ export function Reports() {
   return (
     <>
       <PageHeader title="Report" description="Dati gestionali, non fiscali. Il periodo predefinito va dal 1° gennaio a oggi." />
-      <div className="max-w-6xl space-y-4">
+      <div className="space-y-4">
         <Card title="Filtri">
           <div className="grid items-end gap-4 sm:grid-cols-3 xl:grid-cols-5">
             <TextInput label="Dal" type="date" value={filters.from} onChange={set('from')} />

@@ -4,7 +4,7 @@ import { describe, useApp } from '../api/client';
 import { type CustomerSummary, CURRENCIES, type Plan, billingLabel, labels, money } from '../api/commerce';
 import { type Subscription, type SubscriptionDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
+import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 
@@ -12,7 +12,7 @@ const tone = (status: string) =>
   status === 'active' || status === 'trialing' ? 'success' : status === 'past_due' ? 'danger' : 'neutral';
 
 export function SubscriptionTable({ rows }: { rows: Subscription[] }) {
-  if (rows.length === 0) return <p className="text-sm text-muted">Nessun abbonamento.</p>;
+  if (rows.length === 0) return <Empty>Nessun abbonamento.</Empty>;
   return (
     <Table headers={['Cliente', 'Prodotto e piano', 'Stato', 'Fine periodo', 'Rinnovo', 'Prezzo']}>
       {rows.map((s) => (
@@ -36,7 +36,7 @@ export function Subscriptions() {
   return (
     <>
       <PageHeader title="Abbonamenti" description="Un abbonamento nasce da un ordine pagato di un piano ricorrente, o da una prova gratuita." />
-      <div className="max-w-6xl space-y-4">
+      <div className="space-y-4">
         <Card>
           <Loaded query={subscriptions}>{(rows) => <SubscriptionTable rows={rows} />}</Loaded>
         </Card>
@@ -68,7 +68,7 @@ function Trial() {
   const trials = (plans.data ?? []).filter((p) => p.active && p.trial_days > 0 && p.prices.some((x) => x.currency === currency));
 
   return (
-    <Card title="Avvia una prova gratuita">
+    <CreatePanel title="Avvia una prova gratuita">
       <form
         className="grid items-end gap-4 sm:grid-cols-4"
         onSubmit={(e) => {
@@ -84,7 +84,7 @@ function Trial() {
         <div><Button type="submit" variant="secondary" disabled={send.isPending}>Avvia prova</Button></div>
         {send.error && <Alert>{describe(send.error)}</Alert>}
       </form>
-    </Card>
+    </CreatePanel>
   );
 }
 
@@ -106,8 +106,8 @@ function Manage({ subscription: s }: { subscription: Detail }) {
 
   return (
     <>
-      <PageHeader title={`${s.product_name} — ${s.plan_name}`} description={s.customer_name} />
-      <div className="max-w-5xl space-y-4">
+      <PageHeader back={{ to: '/subscriptions', label: 'Abbonamenti' }} title={`${s.product_name} — ${s.plan_name}`} description={s.customer_name} />
+      <div className="space-y-4">
         <Card>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Badge tone={tone(s.status)}>{engineLabels[s.status]}</Badge>

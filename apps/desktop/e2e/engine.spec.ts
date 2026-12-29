@@ -6,6 +6,7 @@ test('a paid subscription order activates a licence that can be revoked', async 
   await page.getByRole('button', { name: 'Test — Super Administrator' }).click();
 
   await page.getByRole('link', { name: 'Catalogo' }).click();
+  await page.locator('summary', { hasText: 'Nuovo prodotto' }).click();
   await page.getByLabel('SKU', { exact: true }).fill('CLOUD-APP');
   await page.getByLabel('Nome prodotto').fill('App Cloud di prova');
   await page.getByLabel('Stato', { exact: true }).selectOption('active');
@@ -23,6 +24,7 @@ test('a paid subscription order activates a licence that can be revoked', async 
   await expect(page.getByText(/10,00\s€/).first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Clienti' }).click();
+  await page.locator('summary', { hasText: 'Nuovo cliente' }).click();
   await page.getByLabel('Ragione sociale').fill('Abbonato di prova');
   await page.getByRole('button', { name: 'Crea cliente' }).click();
   await expect(page.getByRole('heading', { name: 'Abbonato di prova' })).toBeVisible();
@@ -64,6 +66,7 @@ test('a paid subscription order activates a licence that can be revoked', async 
   expect((await activate()).status()).toBe(403);
 
   await page.getByRole('link', { name: 'Contratti' }).click();
+  await page.locator('summary', { hasText: 'Nuovo contratto' }).click();
   await page.getByLabel('Titolo').fill('Assistenza annuale');
   await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Abbonato di prova' });
   await page.getByLabel('Data di inizio').fill('2030-01-01');

@@ -23,6 +23,24 @@ html {
   color-scheme: dark;
 }
 
+/* Light theme: the same roles, darker hues so that text keeps its contrast. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #f4f6fb;
+  --color-rail: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #e9eef8;
+  --color-line: #d5ddec;
+  --color-text: #101728;
+  --color-muted: #55627d;
+  --color-accent: #2f6bea;
+  --color-accent-strong: #2257d0;
+  --color-cyan: #0a6e8a;
+  --color-danger: #bd2534;
+  --color-success: #0f7a4f;
+  --color-warn: #8f5d00;
+}
+
 body {
   background: var(--color-ink);
   color: var(--color-text);

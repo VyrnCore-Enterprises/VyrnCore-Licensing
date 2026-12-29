@@ -4,7 +4,7 @@ import { describe, useApp } from '../api/client';
 import { DECIMAL_PATTERN, type Order, decimalInput, labels, money } from '../api/commerce';
 import { type Payment, dateTime, engineLabels } from '../api/engine';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
+import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
 import { useAttemptKey } from '../ds/actions';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 
@@ -14,7 +14,7 @@ export function Payments() {
   return (
     <>
       <PageHeader title="Pagamenti" description="Incassi manuali e dal provider del sito. Nessun dato di carta viene memorizzato." />
-      <div className="max-w-6xl">
+      <div className="">
         <Card>
           <div className="mb-4 max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'succeeded', 'failed'].map((s): [string, string] => [s, engineLabels[s]])]} />
@@ -30,7 +30,7 @@ export function PaymentList({ rows }: { rows: Payment[] }) {
   const { can } = useApp();
   const [selected, setSelected] = useState<string | null>(null);
   const open = rows.find((p) => p.id === selected);
-  if (rows.length === 0) return <p className="text-sm text-muted">Nessun pagamento.</p>;
+  if (rows.length === 0) return <Empty>Nessun pagamento.</Empty>;
   return (
     <>
       <Table headers={['Data', 'Ordine', 'Cliente', 'Metodo', 'Stato', 'Importo', 'Rimborsato', '']}>

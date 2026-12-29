@@ -75,8 +75,8 @@ export function OrderNew() {
   const failure = customers.error ?? plans.error ?? quote.error ?? create.error;
   return (
     <>
-      <PageHeader title="Nuovo ordine" description="Prezzi IVA esclusa. I totali sono calcolati dal server." />
-      <div className="max-w-5xl space-y-4">
+      <PageHeader back={{ to: '/orders', label: 'Ordini' }} title="Nuovo ordine" description="Prezzi IVA esclusa. I totali sono calcolati dal server." />
+      <div className="space-y-4">
         <Card>
           <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2">
             <SelectInput label="Cliente" required value={customer} onChange={setCustomer} options={[['', 'Scegli…'], ...(customers.data ?? []).filter((c) => c.status === 'active').map((c): [string, string] => [c.id, c.name])]} />

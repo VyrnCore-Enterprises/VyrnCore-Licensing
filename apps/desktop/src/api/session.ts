@@ -25,6 +25,8 @@ export interface Desktop {
   /** A Windows notification, shown only if the user has them on. */
   notify(title: string, body: string): Promise<void>;
   serverReachable(): Promise<boolean>;
+  /** Colours the window frame; null follows Windows. */
+  setTheme(theme: 'light' | 'dark' | null): Promise<void>;
   /** The version waiting to be installed, if any. */
   updateAvailable(): Promise<string | null>;
   /** Installs it and restarts the application. */

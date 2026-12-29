@@ -21,7 +21,7 @@ export function SettingsPage() {
       {!current ? (
         <Alert>Non hai il permesso di vedere le impostazioni.</Alert>
       ) : (
-        <div className="max-w-5xl">
+        <div className="">
           <div role="tablist" className="mb-5 flex gap-2">
             {tabs.map((tab) => (
               <Button

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { type Role, type User, describe, useApp } from '../api/client';
-import { Alert, Badge, Button, Card, Field, Table, inputClass } from '../ds';
+import { Alert, Badge, Button, Card, Field, Table, inputClass, CreatePanel } from '../ds';
 
 const emptyUser = { display_name: '', email: '', subject: '', role: 'read_only' };
 
@@ -97,7 +97,7 @@ export function UsersPanel() {
         </Table>
       </Card>
       {manage && (
-        <Card title="Abilita un utente">
+        <CreatePanel title="Abilita un utente">
           <form onSubmit={create} className="grid gap-4 sm:grid-cols-2">
             <Field label="Nome">{(id) => <input id={id} maxLength={200} {...input('display_name')} />}</Field>
             <Field label="Email">{(id) => <input id={id} type="email" {...input('email')} />}</Field>
@@ -107,7 +107,7 @@ export function UsersPanel() {
               <Button type="submit" disabled={change.isPending || !roles.data}>Abilita utente</Button>
             </div>
           </form>
-        </Card>
+        </CreatePanel>
       )}
     </div>
   );

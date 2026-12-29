@@ -18,6 +18,7 @@ test('super administrator configures the company and enables a user', async ({ p
   await expect(page.getByLabel('Ragione sociale')).toHaveValue('Azienda di prova');
 
   await page.getByRole('tab', { name: 'Utenti e ruoli' }).click();
+  await page.locator('summary', { hasText: 'Abilita un utente' }).click();
   await page.getByLabel('Nome').fill('Lettore di prova');
   await page.getByLabel('Email').fill('reader@example.test');
   await page.getByLabel(/subject/).fill('dev-read-only');
