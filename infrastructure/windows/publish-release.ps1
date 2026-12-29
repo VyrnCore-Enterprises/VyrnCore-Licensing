@@ -5,6 +5,8 @@
 # The version is the one in tauri.conf.json if it is new, otherwise the latest release + 1.
 param([ValidateRange(1, 100)][int]$Keep = 3, [string]$Notes, [switch]$DryRun)
 $ErrorActionPreference = 'Stop'
+# A stray quote in PATH makes cmd.exe lose every folder after it (gh, git, npx).
+$env:PATH = $env:PATH.Replace('"', '')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 $repository = 'VyrnCore-Enterprises/VyrnCore-Licensing'

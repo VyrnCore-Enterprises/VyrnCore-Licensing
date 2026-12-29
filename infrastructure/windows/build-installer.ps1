@@ -7,6 +7,8 @@
 # exported. A self-made certificate proves the files are unchanged; it does NOT make
 # Windows or SmartScreen trust the publisher on computers that have not accepted it.
 $ErrorActionPreference = 'Stop'
+# A stray quote in PATH makes cmd.exe lose every folder after it (gh, git, npx).
+$env:PATH = $env:PATH.Replace('"', '')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $tauri = Join-Path $root 'apps\desktop\src-tauri'
 $generated = Join-Path $tauri 'installer\generated'

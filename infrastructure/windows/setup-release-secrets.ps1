@@ -4,6 +4,8 @@
 # the update key, and a new, exportable code signing certificate. From then on whoever can
 # change main can ship code to every installation. Delete the secrets to stop.
 $ErrorActionPreference = 'Stop'
+# A stray quote in PATH makes cmd.exe lose every folder after it (gh, git, npx).
+$env:PATH = $env:PATH.Replace('"', '')
 $repository = 'VyrnCore-Enterprises/VyrnCore-Licensing'
 $subject = 'CN=VyrnCore S.r.l.s., O=VyrnCore S.r.l.s., C=IT'
 $updateKey = Join-Path $env:USERPROFILE '.vyrncore\updater.key'
