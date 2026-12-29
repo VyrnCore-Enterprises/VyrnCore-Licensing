@@ -38,11 +38,17 @@ $overlay = @{ bundle = @{
         nsis = @{ installerHooks = 'installer/generated/hooks.nsh' }
     }
 } }
+# Updates are signed with a second key; without it the installer builds but cannot be released.
+$updateKey = Join-Path $env:USERPROFILE '.vyrncore\updater.key'
+if (Test-Path $updateKey) {
+    $env:TAURI_SIGNING_PRIVATE_KEY = (Get-Content -Raw $updateKey).Trim()
+    $overlay.bundle.createUpdaterArtifacts = $true
+}
 [IO.File]::WriteAllText((Join-Path $generated 'signing.json'), ($overlay | ConvertTo-Json -Depth 6))
 
 Push-Location (Join-Path $root 'apps\desktop')
 try {
-    cmd /c "npx tauri build --bundles nsis --config src-tauri/installer/generated/signing.json"
+    cmd /c "npx tauri build --ci --bundles nsis --config src-tauri/installer/generated/signing.json"
     if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
 } finally { Pop-Location }
 
@@ -55,8 +61,13 @@ $signature = Get-AuthenticodeSignature $setup.FullName
 if ($signature.SignerCertificate.Thumbprint -ne $thumbprint -or $signature.Status -eq 'HashMismatch') {
     throw "the installer is not signed as expected ($($signature.Status))"
 }
-Copy-Item $setup.FullName, (Join-Path $generated 'vyrncore.cer') $output -Force
+# GitHub turns spaces in file names into dots: name the files without them.
+Get-ChildItem $output -Filter '*-setup.exe*' | Remove-Item
+$name = $setup.Name.Replace(' ', '-')
+Copy-Item $setup.FullName (Join-Path $output $name)
+Copy-Item (Join-Path $generated 'vyrncore.cer') $output -Force
+if (Test-Path "$($setup.FullName).sig") { Copy-Item "$($setup.FullName).sig" (Join-Path $output "$name.sig") }
 Get-ChildItem $output -Exclude SHA256SUMS | Get-FileHash |
     ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content (Join-Path $output 'SHA256SUMS')
-Write-Host "Installer: $(Join-Path $output $setup.Name)"
+Write-Host "Installer: $(Join-Path $output $name)"
 Write-Host "Certificate thumbprint: $thumbprint"

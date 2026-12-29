@@ -25,6 +25,10 @@ export interface Desktop {
   /** A Windows notification, shown only if the user has them on. */
   notify(title: string, body: string): Promise<void>;
   serverReachable(): Promise<boolean>;
+  /** The version waiting to be installed, if any. */
+  updateAvailable(): Promise<string | null>;
+  /** Installs it and restarts the application. */
+  installUpdate(): Promise<void>;
   connection(): Promise<Connection>;
   /** Only while signed out: a token must never reach a server it was not issued for. */
   setConnection(connection: Connection): Promise<void>;

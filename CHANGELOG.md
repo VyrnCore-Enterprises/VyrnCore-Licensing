@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Desktop 0.3.0
+- Nuova icona.
+- Aggiornamento automatico dalle release di GitHub, con pacchetti firmati.
+- Pubblicazione delle release con eliminazione di quelle vecchie.
 ### Desktop 0.2.0
 - Nuova grafica: navigazione per gruppi, barra superiore, ricerca con Ctrl+K, dashboard
   riorganizzata, avvisi.

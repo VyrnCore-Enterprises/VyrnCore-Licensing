@@ -1,4 +1,5 @@
-# Draws the wizard's header and side images. Run again only to change the artwork.
+# Draws the wizard's header and side images from the application icon.
+# Run again after changing icons\icon.svg and `tauri icon`.
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path $PSScriptRoot '..\..\apps\desktop\src-tauri\installer'
 function Color($hex) { [System.Drawing.ColorTranslator]::FromHtml($hex) }
@@ -11,12 +12,10 @@ function New-Art($width, $height, $file, [scriptblock]$draw) {
     $g.Dispose(); $bitmap.Dispose()
 }
 function Add-Mark($g, $x, $y, $size) {
-    $box = New-Object System.Drawing.Rectangle($x, $y, $size, $size)
-    $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush($box, (Color '#43d0e6'), (Color '#2f6bea'), 45.0)
-    $g.FillRectangle($fill, $box)
-    $font = New-Object System.Drawing.Font('Segoe UI', ($size * 0.5), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $centre = New-Object System.Drawing.StringFormat; $centre.Alignment = 'Center'; $centre.LineAlignment = 'Center'
-    $g.DrawString('V', $font, (New-Object System.Drawing.SolidBrush(Color '#0a0e16')), [System.Drawing.RectangleF]$box, $centre)
+    $icon = [System.Drawing.Image]::FromFile((Resolve-Path (Join-Path $out '..\icons\icon.png')).Path)
+    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+    $g.DrawImage($icon, $x, $y, $size, $size)
+    $icon.Dispose()
 }
 function Add-Text($g, $text, $size, $hex, $x, $y, $style = 'Regular') {
     $font = New-Object System.Drawing.Font('Segoe UI', $size, [System.Drawing.FontStyle]$style, [System.Drawing.GraphicsUnit]::Pixel)

@@ -41,7 +41,16 @@ Produce `dist-installer\` con installer, certificato pubblico e checksum. Gli in
 possono fissare prima con `COMMERCE_API_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`; altrimenti
 l'app li chiede al primo avvio. L'app è solo il client: serve un server Commerce
 raggiungibile. Per la distribuzione a terzi, `.github/workflows/release.yml` (tag `v*`) usa
-un certificato di un'autorità riconosciuta. Aggiornamento automatico: non implementato.
+un certificato di un'autorità riconosciuta. 
+
+Per pubblicare: alzare la versione (`tauri.conf.json`, `Cargo.toml`, `package.json`), fare
+commit e push, poi:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infrastructure\windows\publish-release.ps1
+```
+
+Le app installate si aggiornano da quella release (ADR 0009).
 
 ## Backup e ripristino
 Script in `infrastructure/backup/` (bash con `pg_dump`/`pg_restore` 18).

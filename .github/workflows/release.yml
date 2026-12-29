@@ -8,9 +8,8 @@
 #   - a PFX certificate: secrets WINDOWS_CERTIFICATE (base64), WINDOWS_CERTIFICATE_PASSWORD
 # For installers signed with our own certificate see infrastructure/windows/.
 name: Release
+# Run by hand: releases are published by infrastructure/windows/publish-release.ps1.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:

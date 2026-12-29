@@ -18,6 +18,8 @@ export const tauriSession: Session = {
   desktop: {
     notify: (title, body) => invoke('notify', { title, body }),
     serverReachable: () => invoke<boolean>('server_status'),
+    updateAvailable: () => invoke<string | null>('update_available'),
+    installUpdate: () => invoke('install_update'),
     connection: () => invoke<Connection>('get_connection'),
     setConnection: (connection) => invoke('set_connection', { connection }),
   },

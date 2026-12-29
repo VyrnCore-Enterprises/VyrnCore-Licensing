@@ -6,6 +6,7 @@ import { useApp } from '../api/client';
 import { useActivity } from './activity';
 import { CommandPalette } from './CommandPalette';
 import { sections } from './navigation';
+import { UpdateButton } from './Update';
 
 export function Shell({ onSignOut, children }: { onSignOut: () => void; children: ReactNode }) {
   const { me, can, session } = useApp();
@@ -39,7 +40,7 @@ export function Shell({ onSignOut, children }: { onSignOut: () => void; children
     <div className="grid h-screen grid-cols-[4.25rem_1fr] lg:grid-cols-[15.5rem_1fr]">
       <aside className="flex min-h-0 flex-col border-r border-line bg-rail">
         <Link to="/dashboard" aria-label="VyrnCore Commerce" className="flex items-center gap-3 px-4 py-4">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan to-accent-strong font-display text-lg font-bold text-ink">V</span>
+          <img src="/icon.svg" alt="" className="size-9 shrink-0" />
           <span className="hidden leading-tight lg:block">
             <span className="block text-sm font-semibold">VyrnCore</span>
             <span className="block text-xs text-muted">Commerce</span>
@@ -98,6 +99,7 @@ export function Shell({ onSignOut, children }: { onSignOut: () => void; children
               {server.data ? 'Server collegato' : 'Server non raggiungibile'}
             </span>
           )}
+          <UpdateButton />
           {can('orders.write') && (
             <Link to="/orders/new" className="inline-flex items-center gap-1.5 rounded-md bg-accent-strong px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent">
               <Plus size={16} aria-hidden />

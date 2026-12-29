@@ -16,7 +16,7 @@ const PAGES: [(&str, &str); 7] = [
     ("/payments", "Pagamenti"),
     ("/customers", "Clienti"),
     ("/licenses", "Licenze"),
-    ("/account", "Informazioni"),
+    ("/account", "Informazioni e aggiornamenti"),
 ];
 
 pub fn show_window(app: &AppHandle) {
