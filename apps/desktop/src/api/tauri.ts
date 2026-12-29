@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { Session } from './session';
+import type { Connection, Session } from './session';
 
 /** Desktop: the Rust core runs the login and holds the tokens. */
 export const tauriSession: Session = {
@@ -15,4 +15,10 @@ export const tauriSession: Session = {
       body: body ?? null,
       idempotencyKey: idempotencyKey ?? null,
     }),
+  desktop: {
+    notify: (title, body) => invoke('notify', { title, body }),
+    serverReachable: () => invoke<boolean>('server_status'),
+    connection: () => invoke<Connection>('get_connection'),
+    setConnection: (connection) => invoke('set_connection', { connection }),
+  },
 };

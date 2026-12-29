@@ -13,13 +13,17 @@ export function Orders() {
   const orders = useGet<OrderSummary[]>(`/orders?status=${status}`);
   return (
     <>
-      <PageHeader title="Ordini" />
-      <div className="max-w-5xl space-y-4">
-        {can('orders.write') && (
-          <Link to="/orders/new" className="inline-block rounded-lg bg-accent-strong px-3.5 py-2 text-sm font-medium text-white hover:bg-accent">
-            Nuovo ordine
-          </Link>
-        )}
+      <PageHeader
+        title="Ordini"
+        actions={
+          can('orders.write') && (
+            <Link to="/orders/new" className="rounded-md bg-accent-strong px-3.5 py-2 text-sm font-semibold text-white hover:bg-accent">
+              Nuovo ordine
+            </Link>
+          )
+        }
+      />
+      <div className="space-y-4">
         <Card>
           <div className="max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'confirmed', 'fulfilled', 'cancelled'].map((s): [string, string] => [s, labels[s]])]} />

@@ -8,7 +8,7 @@ sviluppo).
 - Un server Linux con Docker e due nomi DNS (API pubblica e API dello staff).
 - PostgreSQL 18 gestito, con TLS e ripristino a un istante (PITR).
 - Il provider di identità (MFA, claim `amr`) e un secret manager.
-- Certificati di firma Windows e Apple per gli installer.
+- Per distribuire a terzi, un certificato di firma Windows riconosciuto.
 
 ## Server
 `infrastructure/deploy/`: API, proxy Caddy con TLS automatico, migrazioni separate.
@@ -30,14 +30,18 @@ al punto 6 (con IPv6 o userland-proxy può non accadere).
 Aggiornamento: backup, `migrate`, `up -d --build`. Le migrazioni vanno solo avanti: per
 tornare indietro si ripristina il backup. Mai usare `dev-issuer` o dati di prova.
 
-## Desktop e firma
-`.github/workflows/release.yml` (tag `v*`) costruisce, firma e verifica gli installer
-Windows (NSIS) e macOS (DMG notarizzato). Variabili e segreti sono elencati in testa al
-file; senza firma la pipeline fallisce. Proteggere l'environment GitHub `release` con
-approvazione manuale. I certificati Windows rilasciati da giugno 2023 stanno di norma su
-HSM: usare Azure Artifact Signing (o `signCommand` del proprio fornitore); il PFX vale
-solo per certificati esportabili. Anche firmato, un programma nuovo può ricevere l'avviso
-SmartScreen. Aggiornamento automatico: non implementato.
+## Desktop (Windows)
+Installer firmato con il certificato proprio (ADR 0008), sul PC di rilascio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infrastructure\windows\build-installer.ps1
+```
+
+Produce `dist-installer\` con installer, certificato pubblico e checksum. Gli indirizzi si
+possono fissare prima con `COMMERCE_API_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`; altrimenti
+l'app li chiede al primo avvio. L'app è solo il client: serve un server Commerce
+raggiungibile. Per la distribuzione a terzi, `.github/workflows/release.yml` (tag `v*`) usa
+un certificato di un'autorità riconosciuta. Aggiornamento automatico: non implementato.
 
 ## Backup e ripristino
 Script in `infrastructure/backup/` (bash con `pg_dump`/`pg_restore` 18).

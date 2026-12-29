@@ -75,6 +75,13 @@ Rischi aperti: nessuna revisione indipendente né penetration test; rotazione de
 di cifratura assente; audit senza copia esterna; allegati senza antivirus; limite di
 richieste in memoria (non condiviso tra più istanze).
 
+## Desktop 0.2.0
+- L'indirizzo del server è configurabile: https, oppure http solo verso lo stesso computer;
+  modificabile solo senza sessione, così un token non raggiunge un altro server.
+- Le notifiche di Windows riportano numero d'ordine, cliente e importo: sono visibili a chi
+  guarda lo schermo; si disattivano dal menu dell'icona.
+- Certificato autoprodotto: vedi ADR 0008 prima di accettarlo come attendibile.
+
 ## Matrice ruoli
 | Ruolo | Ambito |
 |---|---|

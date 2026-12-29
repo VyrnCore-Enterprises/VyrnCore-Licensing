@@ -1,12 +1,12 @@
 import { type ButtonHTMLAttributes, type ReactNode, useId } from 'react';
 
 export const inputClass =
-  'w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm text-text transition-colors ' +
-  'focus:border-accent disabled:opacity-60';
+  'w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-text transition-colors ' +
+  'hover:border-muted/50 focus:border-accent disabled:opacity-60';
 
 const variants = {
   primary: 'bg-accent-strong text-white hover:bg-accent',
-  secondary: 'border border-line bg-raised text-text hover:border-accent',
+  secondary: 'border border-line bg-raised text-text hover:border-muted/60',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
 };
 
@@ -19,16 +19,21 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
     />
   );
 }
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
-      {title && <h2 className="mb-4 text-sm font-semibold tracking-wide text-muted">{title}</h2>}
-      {children}
+    <section className="rounded-lg border border-line bg-surface">
+      {title && (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="text-[15px] font-semibold">{title}</h2>
+          {action}
+        </header>
+      )}
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -55,10 +60,10 @@ export function Field({
 }
 
 const tones = {
-  neutral: 'border-line text-muted',
-  accent: 'border-cyan/40 text-cyan',
-  success: 'border-success/40 text-success',
-  danger: 'border-danger/40 text-danger',
+  neutral: 'border-line bg-raised text-muted',
+  accent: 'border-cyan/30 bg-cyan/10 text-cyan',
+  success: 'border-success/30 bg-success/10 text-success',
+  danger: 'border-danger/30 bg-danger/10 text-danger',
 };
 
 export function Badge({
@@ -69,7 +74,7 @@ export function Badge({
   children: ReactNode;
 }) {
   return (
-    <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${tones[tone]}`}>
+    <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -83,11 +88,14 @@ export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'succes
   );
 }
 
-export function PageHeader({ title, description }: { title: string; description?: string }) {
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
-    <header className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
+      </div>
+      {actions}
     </header>
   );
 }
@@ -95,8 +103,8 @@ export function PageHeader({ title, description }: { title: string; description?
 export function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-3">
-        <thead className="text-xs uppercase tracking-wider text-muted">
+      <table className="w-full text-left text-sm [&_tbody_tr:hover]:bg-raised/60 [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5">
+        <thead className="text-[13px] text-muted">
           <tr>
             {headers.map((h) => (
               <th key={h} scope="col" className="px-3 pb-2 font-medium">
