@@ -1,0 +1,134 @@
+# Signed desktop installers. An unsigned build is never produced by this workflow:
+# if the signing settings are missing, it fails.
+#
+# Repository variables: COMMERCE_API_URL, OIDC_ISSUER, OIDC_CLIENT_ID (compiled in).
+# Windows, one of:
+#   - Azure Artifact Signing: variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
+#     AZURE_SIGNING_PROFILE; secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
+#   - a PFX certificate: secrets WINDOWS_CERTIFICATE (base64), WINDOWS_CERTIFICATE_PASSWORD
+# macOS: secrets APPLE_CERTIFICATE (base64 .p12, Developer ID Application),
+#   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD
+#   (app-specific), APPLE_TEAM_ID
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMMERCE_API_URL: ${{ vars.COMMERCE_API_URL }}
+  OIDC_ISSUER: ${{ vars.OIDC_ISSUER }}
+  OIDC_CLIENT_ID: ${{ vars.OIDC_CLIENT_ID }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    environment: release
+    env:
+      AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+      AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+      AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal
+      - name: Check the addresses built into the application
+        shell: pwsh
+        run: |
+          foreach ($name in 'COMMERCE_API_URL', 'OIDC_ISSUER') {
+            if ([Environment]::GetEnvironmentVariable($name) -notlike 'https://*') { throw "$name must be an https URL" }
+          }
+          if (-not $env:OIDC_CLIENT_ID) { throw 'OIDC_CLIENT_ID is not set' }
+      - name: Prepare signing
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ($env:AZURE_SIGNING_ENDPOINT) {
+            cargo install artifact-signing-cli --locked
+            $sign = @{ signCommand = "artifact-signing-cli -e $env:AZURE_SIGNING_ENDPOINT -a $env:AZURE_SIGNING_ACCOUNT -c $env:AZURE_SIGNING_PROFILE -d Commerce %1" }
+          } elseif ($env:WINDOWS_CERTIFICATE) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+            $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+            $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+            Remove-Item $pfx
+            $sign = @{ certificateThumbprint = $certificate.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' }
+          } else {
+            throw 'no Windows signing configuration'
+          }
+          @{ bundle = @{ windows = $sign } } | ConvertTo-Json -Depth 4 | Set-Content apps/desktop/signing.json
+      - name: Build and sign
+        working-directory: apps/desktop
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          npm ci
+          npx tauri build --bundles nsis --config signing.json
+      - name: Verify the signatures
+        shell: pwsh
+        working-directory: apps/desktop/src-tauri/target/release
+        run: |
+          $files = @(Get-ChildItem vyrncore-commerce-desktop.exe, bundle/nsis/*.exe)
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne 'Valid') { throw "$($file.Name): $($signature.Status)" }
+          }
+          Get-FileHash bundle/nsis/*.exe | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content bundle/nsis/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal
+      - name: Check settings
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+        run: |
+          for name in COMMERCE_API_URL OIDC_ISSUER; do
+            [[ "${!name}" == https://* ]] || { echo "$name must be an https URL"; exit 1; }
+          done
+          [[ -n "$OIDC_CLIENT_ID" && -n "$APPLE_CERTIFICATE" && -n "$APPLE_ID" ]] || { echo "missing signing settings"; exit 1; }
+      - name: Build, sign and notarise
+        working-directory: apps/desktop
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npm ci
+          npx tauri build --bundles app,dmg
+      - name: Verify signature and notarisation
+        working-directory: apps/desktop/src-tauri/target/release/bundle
+        run: |
+          codesign --verify --deep --strict macos/*.app
+          spctl --assess --type execute --verbose macos/*.app
+          (cd dmg && shasum -a 256 *.dmg > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-installer
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/dmg/SHA256SUMS
+          if-no-files-found: error

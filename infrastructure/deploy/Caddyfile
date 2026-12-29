@@ -1,0 +1,22 @@
+# TLS certificates are obtained and renewed by Caddy.
+(common) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log
+}
+
+# The website, licensed software and the payment provider.
+{$PUBLIC_DOMAIN} {
+	import common
+	reverse_proxy api:8081
+}
+
+# The staff's application: only from the office or VPN addresses.
+{$ADMIN_DOMAIN} {
+	import common
+	@outside not remote_ip {$ADMIN_ALLOWED_CIDR}
+	respond @outside 403
+	reverse_proxy api:8080
+}

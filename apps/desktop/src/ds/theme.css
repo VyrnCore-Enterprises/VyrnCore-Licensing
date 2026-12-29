@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+/* VyrnCore design tokens: graphite surfaces, blue and cyan accents. Dark first. */
+@theme {
+  --color-ink: #07090d;
+  --color-surface: #0e1117;
+  --color-raised: #151a23;
+  --color-line: #242b38;
+  --color-text: #e7ebf3;
+  --color-muted: #8d97aa;
+  --color-accent: #3b82f6;
+  --color-accent-strong: #2563eb;
+  --color-cyan: #22d3ee;
+  --color-danger: #f87171;
+  --color-success: #34d399;
+  --font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont,
+    sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

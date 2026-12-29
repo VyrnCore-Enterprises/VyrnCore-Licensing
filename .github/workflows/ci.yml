@@ -1,0 +1,95 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Throwaway service database without passwords, reachable only inside the job.
+  TEST_OWNER_DATABASE_URL: postgres://commerce_owner@127.0.0.1:5432/commerce_dev
+  TEST_APP_DATABASE_URL: postgres://commerce_app@127.0.0.1:5432/commerce_dev
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt
+      - name: Database roles
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE commerce_owner LOGIN CREATEDB" \
+            -c "CREATE ROLE commerce_app LOGIN" \
+            -c "CREATE DATABASE commerce_dev OWNER commerce_owner"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cargo build --workspace --locked
+      - name: UI checks and end-to-end tests
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
+          npm test
+          npm audit --audit-level=high
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Restore test
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets" && echo sample > "$RUNNER_TEMP/assets/sample"
+          psql "$TEST_OWNER_DATABASE_URL" -qc "CREATE DATABASE commerce_ci_backup"
+          MIGRATION_DATABASE_URL="${TEST_OWNER_DATABASE_URL%/*}/commerce_ci_backup" \
+            cargo run --locked -p commerce-api -- migrate
+          BACKUP_DATABASE_URL="${TEST_OWNER_DATABASE_URL%/*}/commerce_ci_backup" \
+            ASSET_DIR="$RUNNER_TEMP/assets" bash infrastructure/backup/restore-test.sh
+      - name: Rust advisories
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
+          cargo audit --file apps/desktop/src-tauri/Cargo.lock
+      - run: docker build -f infrastructure/docker/api.Dockerfile .
+      - name: Deployment files
+        working-directory: infrastructure/deploy
+        run: |
+          cp production.env.example production.env
+          cp production.env.example migrate.env
+          docker compose --env-file production.env config --quiet
+          docker run --rm -e PUBLIC_DOMAIN=a.example.com -e ADMIN_DOMAIN=b.example.com \
+            -e ADMIN_ALLOWED_CIDR=10.0.0.0/8 -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt
+      - working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
+      - working-directory: apps/desktop/src-tauri
+        run: cargo test --locked
+      - working-directory: apps/desktop/src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - working-directory: apps/desktop
+        run: npx tauri build --no-bundle
