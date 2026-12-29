@@ -1,4 +1,5 @@
 import { useApp } from '../api/client';
+import { version } from '../../package.json';
 import { Badge, Card, PageHeader } from '../ds';
 
 export function Account() {
@@ -22,6 +23,10 @@ export function Account() {
               <Badge key={permission}>{permission}</Badge>
             ))}
           </div>
+        </Card>
+        <Card title="Informazioni">
+          <p className="font-medium">VyrnCore Commerce {version}</p>
+          <p className="text-sm text-muted">© VyrnCore S.r.l.s.</p>
         </Card>
       </div>
     </>

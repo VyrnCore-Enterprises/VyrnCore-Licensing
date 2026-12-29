@@ -6,9 +6,7 @@
 #   - Azure Artifact Signing: variables AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT,
 #     AZURE_SIGNING_PROFILE; secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
 #   - a PFX certificate: secrets WINDOWS_CERTIFICATE (base64), WINDOWS_CERTIFICATE_PASSWORD
-# macOS: secrets APPLE_CERTIFICATE (base64 .p12, Developer ID Application),
-#   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD
-#   (app-specific), APPLE_TEAM_ID
+# For installers signed with our own certificate see infrastructure/windows/.
 name: Release
 on:
   push:
@@ -87,48 +85,4 @@ jobs:
         with:
           name: windows-installer
           path: apps/desktop/src-tauri/target/release/bundle/nsis/*
-          if-no-files-found: error
-
-  macos:
-    runs-on: macos-latest
-    environment: release
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: rustup toolchain install stable --profile minimal
-      - name: Check settings
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-        run: |
-          for name in COMMERCE_API_URL OIDC_ISSUER; do
-            [[ "${!name}" == https://* ]] || { echo "$name must be an https URL"; exit 1; }
-          done
-          [[ -n "$OIDC_CLIENT_ID" && -n "$APPLE_CERTIFICATE" && -n "$APPLE_ID" ]] || { echo "missing signing settings"; exit 1; }
-      - name: Build, sign and notarise
-        working-directory: apps/desktop
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          npm ci
-          npx tauri build --bundles app,dmg
-      - name: Verify signature and notarisation
-        working-directory: apps/desktop/src-tauri/target/release/bundle
-        run: |
-          codesign --verify --deep --strict macos/*.app
-          spctl --assess --type execute --verbose macos/*.app
-          (cd dmg && shasum -a 256 *.dmg > SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-installer
-          path: |
-            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
-            apps/desktop/src-tauri/target/release/bundle/dmg/SHA256SUMS
           if-no-files-found: error

@@ -11,4 +11,21 @@ export interface Session {
   ): Promise<{ status: number; body: unknown }>;
   /** Saves a file received from the API; returns what to tell the user. */
   saveFile(fileName: string, contentType: string, dataBase64: string): Promise<string>;
+  /** What only the desktop shell can do. Absent in the browser used for development. */
+  desktop?: Desktop;
+}
+
+export interface Connection {
+  api_url: string;
+  issuer: string;
+  client_id: string;
+}
+
+export interface Desktop {
+  /** A Windows notification, shown only if the user has them on. */
+  notify(title: string, body: string): Promise<void>;
+  serverReachable(): Promise<boolean>;
+  connection(): Promise<Connection>;
+  /** Only while signed out: a token must never reach a server it was not issued for. */
+  setConnection(connection: Connection): Promise<void>;
 }

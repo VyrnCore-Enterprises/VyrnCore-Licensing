@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { type Dashboard as Data, labels, money } from '../api/commerce';
 import { useApp } from '../api/client';
@@ -8,52 +9,87 @@ import { MonthlyChart } from './MonthlyChart';
 import type { Metrics } from './Reports';
 
 export function Dashboard() {
-  const { can } = useApp();
+  const { me, can } = useApp();
   const query = useGet<Data>('/dashboard');
   const metrics = useGet<Metrics>('/reports/metrics', can('reports.read'));
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Vendite: ordini confermati o evasi. Incassato: pagamenti riusciti meno rimborsi. MRR e ARR: abbonamenti paganti, IVA esclusa."
-      />
+      <PageHeader title="Dashboard" description={`Ciao ${me.display_name.split(' ')[0]}. Ecco come sta andando.`} />
       <Loaded query={query}>
-        {(data) => (
-          <div className="max-w-6xl space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {(data.sales.length ? data.sales : [{ currency: 'EUR', all_time: '0', this_month: '0' }]).map((s) => (
-                <div key={s.currency} className="contents">
-                  <Tile label={`Vendite del mese (${s.currency})`} value={money(s.this_month, s.currency)} />
-                  <Tile label={`Vendite totali (${s.currency})`} value={money(s.all_time, s.currency)} />
+        {(data) => {
+          const sales = data.sales.length ? data.sales : [{ currency: 'EUR', all_time: '0', this_month: '0' }];
+          const attention = [
+            { count: data.pending_orders, text: 'Ordini in attesa', to: '/orders', permission: 'orders.read' },
+            { count: data.past_due_subscriptions, text: 'Abbonamenti da pagare', to: '/subscriptions', permission: 'subscriptions.read' },
+            { count: data.expiring_subscriptions, text: 'Abbonamenti in scadenza entro 30 giorni', to: '/subscriptions', permission: 'subscriptions.read' },
+            { count: data.payments_failed_this_month, text: 'Pagamenti falliti nel mese', to: '/payments', permission: 'payments.read' },
+          ].filter((a) => a.count > 0 && can(a.permission));
+          return (
+            <div className="space-y-5">
+              <div className="grid gap-5 xl:grid-cols-[2fr_1fr]">
+                <div className="space-y-5">
+                  {sales.map((s) => {
+                    const collected = data.collected.find((c) => c.currency === s.currency);
+                    const recurring = metrics.data?.currencies.find((c) => c.currency === s.currency);
+                    return (
+                      <Card key={s.currency}>
+                        <p className="text-sm text-muted">Vendite di questo mese ({s.currency})</p>
+                        <p className="mt-1 font-display text-5xl font-semibold tracking-tight tabular-nums">{money(s.this_month, s.currency)}</p>
+                        <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-4">
+                          <Figure label="Incassato nel mese" value={money(collected?.this_month ?? '0', s.currency)} />
+                          <Figure label="Vendite totali" value={money(s.all_time, s.currency)} />
+                          <Figure label="Incassato totale" value={money(collected?.all_time ?? '0', s.currency)} />
+                          {recurring && <Figure label="Ricavo ricorrente mensile (MRR)" value={money(recurring.mrr, s.currency)} />}
+                          {recurring && <Figure label="Ricavo ricorrente annuo (ARR)" value={money(recurring.arr, s.currency)} />}
+                        </dl>
+                        {data.sales.length > 0 && (
+                          <div className="mt-6">
+                            <MonthlyChart label="Vendite" currency={s.currency} trend={data.trend.filter((t) => t.currency === s.currency)} />
+                          </div>
+                        )}
+                      </Card>
+                    );
+                  })}
                 </div>
-              ))}
-              {data.collected.map((c) => (
-                <div key={c.currency} className="contents">
-                  <Tile label={`Incassato nel mese (${c.currency})`} value={money(c.this_month, c.currency)} />
-                  <Tile label={`Incassato totale (${c.currency})`} value={money(c.all_time, c.currency)} />
+                <div className="space-y-5">
+                  <Card title="Da controllare">
+                    {attention.length === 0 ? (
+                      <p className="text-sm text-muted">Niente in sospeso.</p>
+                    ) : (
+                      <ul className="-my-2 divide-y divide-line">
+                        {attention.map((a) => (
+                          <li key={a.text}>
+                            <Link to={a.to} className="flex items-center gap-3 py-2.5 text-sm hover:text-cyan">
+                              <span className="w-8 font-display text-xl font-semibold text-warn tabular-nums">{a.count}</span>
+                              <span className="flex-1">{a.text}</span>
+                              <ChevronRight size={16} aria-hidden className="text-muted" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Card>
+                  <Card title="Il mese in breve">
+                    <dl className="grid grid-cols-2 gap-4">
+                      <Figure label="Abbonamenti attivi" value={String(data.active_subscriptions)} />
+                      <Figure label="In prova" value={String(data.trialing_subscriptions)} />
+                      <Figure label="Pagamenti riusciti" value={String(data.payments_succeeded_this_month)} />
+                      <Figure label="Nuovi clienti" value={String(data.new_customers_this_month)} />
+                    </dl>
+                  </Card>
+                  <Card title="Prodotti più venduti">
+                    <ol className="space-y-2 text-sm">
+                      {data.top_products.map((p) => (
+                        <li key={p.name} className="flex justify-between gap-3">
+                          <span>{p.name}</span>
+                          <span className="tabular-nums text-muted">{p.quantity}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {data.top_products.length === 0 && <p className="text-sm text-muted">Nessuna vendita confermata.</p>}
+                  </Card>
                 </div>
-              ))}
-              {metrics.data?.currencies.map((c) => (
-                <div key={c.currency} className="contents">
-                  <Tile label={`MRR (${c.currency})`} value={money(c.mrr, c.currency)} />
-                  <Tile label={`ARR (${c.currency})`} value={money(c.arr, c.currency)} />
-                </div>
-              ))}
-              <Tile label="Abbonamenti attivi" value={String(data.active_subscriptions)} />
-              <Tile label="In prova" value={String(data.trialing_subscriptions)} />
-              <Tile label="In scadenza (30 giorni)" value={String(data.expiring_subscriptions)} />
-              <Tile label="Abbonamenti da pagare" value={String(data.past_due_subscriptions)} />
-              <Tile label="Pagamenti riusciti nel mese" value={String(data.payments_succeeded_this_month)} />
-              <Tile label="Pagamenti falliti nel mese" value={String(data.payments_failed_this_month)} />
-              <Tile label="Ordini in attesa" value={String(data.pending_orders)} />
-              <Tile label="Nuovi clienti del mese" value={String(data.new_customers_this_month)} />
-            </div>
-            {data.sales.map((s) => (
-              <Card key={s.currency} title={`Andamento vendite, ultimi 12 mesi (${s.currency})`}>
-                <MonthlyChart label="Vendite" currency={s.currency} trend={data.trend.filter((t) => t.currency === s.currency)} />
-              </Card>
-            ))}
-            <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+              </div>
               <Card title="Ordini recenti">
                 <Table headers={['Numero', 'Cliente', 'Stato', 'Totale']}>
                   {data.recent_orders.map((o) => (
@@ -67,30 +103,20 @@ export function Dashboard() {
                 </Table>
                 {data.recent_orders.length === 0 && <p className="mt-3 text-sm text-muted">Nessun ordine.</p>}
               </Card>
-              <Card title="Prodotti più venduti">
-                <ol className="space-y-2 text-sm">
-                  {data.top_products.map((p) => (
-                    <li key={p.name} className="flex justify-between gap-3">
-                      <span>{p.name}</span>
-                      <span className="tabular-nums text-muted">{p.quantity}</span>
-                    </li>
-                  ))}
-                </ol>
-                {data.top_products.length === 0 && <p className="text-sm text-muted">Nessuna vendita confermata.</p>}
-              </Card>
+              <p className="text-xs text-muted">Vendite: ordini confermati o evasi. Incassato: pagamenti riusciti meno rimborsi. MRR e ARR: abbonamenti paganti, IVA esclusa.</p>
             </div>
-          </div>
-        )}
+          );
+        }}
       </Loaded>
     </>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold">{value}</p>
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

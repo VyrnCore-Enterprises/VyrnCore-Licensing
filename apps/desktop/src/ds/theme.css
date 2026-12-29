@@ -1,20 +1,22 @@
 @import 'tailwindcss';
 
-/* VyrnCore design tokens: graphite surfaces, blue and cyan accents. Dark first. */
+/* VyrnCore design tokens: deep navy surfaces, blue for actions, cyan for what is live. */
 @theme {
-  --color-ink: #07090d;
-  --color-surface: #0e1117;
-  --color-raised: #151a23;
-  --color-line: #242b38;
-  --color-text: #e7ebf3;
-  --color-muted: #8d97aa;
-  --color-accent: #3b82f6;
-  --color-accent-strong: #2563eb;
-  --color-cyan: #22d3ee;
-  --color-danger: #f87171;
-  --color-success: #34d399;
-  --font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont,
-    sans-serif;
+  --color-ink: #0a0e16;
+  --color-rail: #0d1320;
+  --color-surface: #121a29;
+  --color-raised: #1a2436;
+  --color-line: #25324a;
+  --color-text: #eaf0fb;
+  --color-muted: #94a2bd;
+  --color-accent: #4f8dfd;
+  --color-accent-strong: #2f6bea;
+  --color-cyan: #43d0e6;
+  --color-danger: #f4747d;
+  --color-success: #41cd93;
+  --color-warn: #f0b650;
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
 }
 
 html {
@@ -28,9 +30,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-cyan);
   outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+}
+
+/* The one moving thing: what has just arrived. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.arrive {
+  animation: arrive 180ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

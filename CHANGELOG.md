@@ -1,6 +1,15 @@
 # Changelog
 
 ## [Unreleased]
+### Desktop 0.2.0
+- Nuova grafica: navigazione per gruppi, barra superiore, ricerca con Ctrl+K, dashboard
+  riorganizzata, avvisi.
+- Icona nell'area di notifica, notifiche di Windows per nuovi ordini e pagamenti, una sola
+  istanza.
+- Installer Windows in italiano, firmato VyrnCore S.r.l.s.; indirizzi del server
+  configurabili al primo avvio.
+- macOS sospeso.
+
 ### Aggiunto — Fase 6 (Hardening)
 - Porte separate per staff e pubblico, indirizzo del client dietro proxy, arresto ordinato,
   comando `healthcheck`.

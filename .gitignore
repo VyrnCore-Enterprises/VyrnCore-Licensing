@@ -6,6 +6,8 @@
 production.env
 migrate.env
 apps/desktop/signing.json
+apps/desktop/src-tauri/installer/generated/
+dist-installer/
 *.pem
 *.key
 # local uploads

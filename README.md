@@ -31,3 +31,6 @@ password: esiste solo per l'uso locale.
 [Test](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) ·
 [Integrazioni](docs/INTEGRATIONS.md) · [Roadmap](docs/ROADMAP.md) ·
 [Changelog](CHANGELOG.md) · [ADR](docs/adr/)
+
+## Installer Windows
+Vedi [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#desktop-windows) e [ADR 0008](docs/adr/0008-windows-desktop.md).
