@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Order, type OrderSummary, type Totals, labels, money, percent } from '../api/commerce';
 import { useGet, usePages, useSend } from '../api/hooks';
@@ -9,7 +9,10 @@ import { OrderPayments } from './Payments';
 
 export function Orders() {
   const { can } = useApp();
-  const [status, setStatus] = useState('');
+  // In the address, so the dashboard can link to a filtered list and "back" keeps the filter.
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
+  const setStatus = (value: string) => setParams(value ? { status: value } : {}, { replace: true });
   const [q, setQ] = useState('');
   const orders = usePages<OrderSummary>(`/orders?status=${status}&q=${encodeURIComponent(q)}`);
   return (
@@ -34,7 +37,7 @@ export function Orders() {
             <Paged query={orders}>
               {(rows) => (
                 <>
-                  <Table headers={['Numero', 'Data', 'Cliente', 'Stato', 'Totale']}>
+                  <Table headers={['Numero', 'Data', 'Cliente', 'Stato', 'Totale']} numeric={['Totale']}>
                     {rows.map((o) => (
                       <tr key={o.id}>
                         <td className="whitespace-nowrap"><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>

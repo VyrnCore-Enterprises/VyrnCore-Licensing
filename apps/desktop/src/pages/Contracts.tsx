@@ -15,7 +15,7 @@ const state = (c: Contract) =>
 export function ContractTable({ rows }: { rows: Contract[] }) {
   if (rows.length === 0) return <Empty>Nessun contratto.</Empty>;
   return (
-    <Table headers={['Numero', 'Titolo', 'Cliente', 'Stato', 'Scadenza', 'Valore']}>
+    <Table headers={['Numero', 'Titolo', 'Cliente', 'Stato', 'Scadenza', 'Valore']} numeric={['Valore']}>
       {rows.map((c) => (
         <tr key={c.id}>
           <td><Link className="text-cyan hover:underline" to={`/contracts/${c.id}`}>{c.number}</Link></td>

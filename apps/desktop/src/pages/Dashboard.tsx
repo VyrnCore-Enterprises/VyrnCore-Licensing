@@ -19,10 +19,10 @@ export function Dashboard() {
         {(data) => {
           const sales = data.sales.length ? data.sales : [{ currency: 'EUR', all_time: '0', this_month: '0' }];
           const attention = [
-            { count: data.pending_orders, text: 'Ordini in attesa', to: '/orders', permission: 'orders.read' },
+            { count: data.pending_orders, text: 'Ordini in attesa', to: '/orders?status=pending', permission: 'orders.read' },
             { count: data.past_due_subscriptions, text: 'Abbonamenti da pagare', to: '/subscriptions', permission: 'subscriptions.read' },
             { count: data.expiring_subscriptions, text: 'Abbonamenti in scadenza entro 30 giorni', to: '/subscriptions', permission: 'subscriptions.read' },
-            { count: data.payments_failed_this_month, text: 'Pagamenti falliti nel mese', to: '/payments', permission: 'payments.read' },
+            { count: data.payments_failed_this_month, text: 'Pagamenti falliti nel mese', to: '/payments?status=failed', permission: 'payments.read' },
           ].filter((a) => a.count > 0 && can(a.permission));
           return (
             <div className="space-y-5">
@@ -35,7 +35,7 @@ export function Dashboard() {
                       <Card key={s.currency}>
                         <p className="text-sm text-muted">Vendite di questo mese ({s.currency})</p>
                         <p className="mt-1 font-display text-5xl font-semibold tracking-tight tabular-nums">{money(s.this_month, s.currency)}</p>
-                        <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-4">
+                        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-3">
                           <Figure label="Incassato nel mese" value={money(collected?.this_month ?? '0', s.currency)} />
                           <Figure label="Vendite totali" value={money(s.all_time, s.currency)} />
                           <Figure label="Incassato totale" value={money(collected?.all_time ?? '0', s.currency)} />
@@ -91,7 +91,7 @@ export function Dashboard() {
                 </div>
               </div>
               <Card title="Ordini recenti">
-                <Table headers={['Numero', 'Cliente', 'Stato', 'Totale']}>
+                <Table headers={['Numero', 'Cliente', 'Stato', 'Totale']} numeric={['Totale']}>
                   {data.recent_orders.map((o) => (
                     <tr key={o.id}>
                       <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>

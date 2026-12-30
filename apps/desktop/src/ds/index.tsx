@@ -138,14 +138,19 @@ export function PageHeader({ title, description, actions, back }: { title: strin
   );
 }
 
-export function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
+export function Table({ headers, numeric = [], children }: {
+  headers: string[];
+  /** Headers of columns whose cells are right-aligned. */
+  numeric?: string[];
+  children: ReactNode;
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm [&_tbody_tr:hover]:bg-raised/60 [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5">
         <thead className="text-[13px] text-muted">
           <tr>
             {headers.map((h) => (
-              <th key={h} scope="col" className="px-3 pb-2 font-medium">
+              <th key={h} scope="col" className={`px-3 pb-2 font-medium ${numeric.includes(h) ? 'text-right' : ''}`}>
                 {h}
               </th>
             ))}
