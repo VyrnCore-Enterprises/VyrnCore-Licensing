@@ -3,6 +3,10 @@
 ## [Unreleased]
 ### Interfaccia
 - Ogni stato dell'ordine ha il suo colore.
+- Moduli: campi obbligatori segnati con *, campi e menu alla stessa altezza.
+- Nuovo ordine: «Calcola totali» è il pulsante principale, «Rimuovi» compare solo con più
+  righe e viene detto se non ci sono piani nella valuta scelta.
+- Sconti e codici promozionali hanno lo stato vuoto.
 - Ricerca e filtro affiancati; numeri d'ordine e date non vanno più a capo.
 - Importi sempre con il separatore delle migliaia; date e ore senza secondi.
 - «Usa il residuo» compila l'importo quando si registra un pagamento.

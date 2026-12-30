@@ -43,18 +43,22 @@ export function Card({ title, action, children }: { title?: string; action?: Rea
 export function Field({
   label,
   hint,
+  required,
   children,
 }: {
   label: string;
   hint?: string;
+  required?: boolean;
   children: (id: string) => ReactNode;
 }) {
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex gap-1 text-sm font-medium">
+        <label htmlFor={id}>{label}</label>
+        {/* Outside the label: the control itself already tells assistive technology. */}
+        {required && <span aria-hidden title="Obbligatorio" className="text-danger">*</span>}
+      </div>
       {children(id)}
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
@@ -103,7 +107,9 @@ export function CreatePanel({ title, children }: { title: string; children: Reac
   return (
     <details className="group rounded-lg border border-line bg-surface open:border-accent/50">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-[15px] font-semibold select-none hover:bg-raised/60 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="grid size-6 place-items-center rounded-md bg-accent-strong text-lg leading-none text-white transition-transform group-open:rotate-45">+</span>
+        <span aria-hidden className="grid size-6 place-items-center rounded-md bg-accent-strong text-lg leading-none text-white">
+          <span className="transition-transform group-open:rotate-45">+</span>
+        </span>
         {title}
       </summary>
       <div className="border-t border-line p-5">{children}</div>

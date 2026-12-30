@@ -48,6 +48,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Menus are a little shorter than fields by default: the same height keeps rows level. */
+select,
+input:not([type='checkbox'], [type='radio']) {
+  min-height: 2.5rem;
+}
+
 h1,
 h2 {
   font-family: var(--font-display);

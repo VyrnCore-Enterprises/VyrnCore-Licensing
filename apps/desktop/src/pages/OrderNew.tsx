@@ -89,16 +89,22 @@ export function OrderNew() {
                 {can('pricing.write') ? (
                   <TextInput label="Prezzo concordato" pattern={DECIMAL_PATTERN} placeholder="Listino" value={line.unit_price} onChange={setLine(i, 'unit_price')} />
                 ) : <span />}
-                <Button variant="danger" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, x) => x !== i))}>Rimuovi</Button>
+                {lines.length > 1 && (
+                  <Button variant="danger" onClick={() => setLines(lines.filter((_, x) => x !== i))}>Rimuovi</Button>
+                )}
               </div>
             ))}
+            {plans.data && sellable.length === 0 && (
+              <p className="text-sm text-warn sm:col-span-2">Nessun piano in vendita in {currency}: aggiungi un prezzo dalla scheda del prodotto.</p>
+            )}
             <div className="sm:col-span-2">
               <Button variant="secondary" onClick={() => setLines([...lines, emptyLine])}>Aggiungi riga</Button>
             </div>
             <div className="sm:col-span-2">
               <TextInput label="Note sull’ordine" maxLength={2000} value={notes} onChange={setNotes} />
             </div>
-            <div><Button type="submit" variant="secondary" disabled={quote.isPending}>Calcola totali</Button></div>
+            {/* The next step until there is a summary to confirm. */}
+            <div><Button type="submit" variant={quoted ? 'secondary' : 'primary'} disabled={quote.isPending}>Calcola totali</Button></div>
           </form>
         </Card>
         {failure && <Alert>{describe(failure)}</Alert>}
