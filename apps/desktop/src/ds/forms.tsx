@@ -17,7 +17,7 @@ export function TextInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={hint} required={props.required}>
       {(id) => (
         <input id={id} {...props} value={value} className={inputClass} onChange={(e) => onChange(e.target.value)} />
       )}
@@ -61,7 +61,7 @@ export function SelectInput({
   required?: boolean;
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} required={required}>
       {(id) => (
         <select id={id} value={value} disabled={disabled} required={required} className={inputClass} onChange={(e) => onChange(e.target.value)}>
           {options.map(([key, text]) => (

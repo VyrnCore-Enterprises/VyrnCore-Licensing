@@ -5,7 +5,7 @@ import {
   type Coupon, CURRENCIES, DECIMAL_PATTERN, type Discount, type Plan, billingLabel, decimalInput, money, percent,
 } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table } from '../ds';
+import { Alert, Badge, Button, Card, Empty, PageHeader, Table } from '../ds';
 import { Loaded, SelectInput, TextInput } from '../ds/forms';
 
 const emptyDiscount = { name: '', kind: 'percent', value: '', currency: 'EUR' };
@@ -49,7 +49,8 @@ export function Pricing() {
         </Card>
         <Card title="Sconti">
           <Loaded query={discounts}>
-            {(rows) => (
+            {(rows) =>
+              rows.length === 0 ? <Empty>Nessuno sconto.</Empty> : (
               <Table headers={['Nome', 'Valore', 'Stato', '']}>
                 {rows.map((d) => (
                   <tr key={d.id}>
@@ -60,7 +61,8 @@ export function Pricing() {
                   </tr>
                 ))}
               </Table>
-            )}
+              )
+            }
           </Loaded>
           {writable && (
             <form
@@ -90,7 +92,8 @@ export function Pricing() {
         </Card>
         <Card title="Codici promozionali">
           <Loaded query={coupons}>
-            {(rows) => (
+            {(rows) =>
+              rows.length === 0 ? <Empty>Nessun codice promozionale.</Empty> : (
               <Table headers={['Codice', 'Sconto', 'Utilizzi', 'Stato', '']}>
                 {rows.map((c) => (
                   <tr key={c.id}>
@@ -102,7 +105,8 @@ export function Pricing() {
                   </tr>
                 ))}
               </Table>
-            )}
+              )
+            }
           </Loaded>
           {writable && (
             <form
@@ -121,7 +125,7 @@ export function Pricing() {
             >
               <TextInput label="Codice" required minLength={3} maxLength={40} value={coupon.code} onChange={(code) => setCoupon({ ...coupon, code: code.toUpperCase() })} />
               <SelectInput label="Sconto applicato" required value={coupon.discount_id} onChange={(discount_id) => setCoupon({ ...coupon, discount_id })} options={[['', 'Scegli…'], ...(discounts.data ?? []).map((d): [string, string] => [d.id, d.name])]} />
-              <TextInput label="Utilizzi massimi" type="number" min={1} hint="Vuoto: illimitati" value={coupon.max} onChange={(max) => setCoupon({ ...coupon, max })} />
+              <TextInput label="Utilizzi massimi" type="number" min={1} placeholder="Illimitati" value={coupon.max} onChange={(max) => setCoupon({ ...coupon, max })} />
               <div><Button type="submit" variant="secondary" disabled={send.isPending}>Crea codice</Button></div>
             </form>
           )}
