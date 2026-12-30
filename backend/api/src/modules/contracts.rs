@@ -322,9 +322,14 @@ async fn extend(
     note: &str,
     user: Option<Uuid>,
 ) -> Result<(), sqlx::Error> {
+    // A term ending on the last day of a month keeps doing so: 31/01, 28/02, 31/03.
     sqlx::query(
         "UPDATE commerce.contracts
-            SET ends_on = (ends_on + make_interval(months => renewal_months))::date,
+            SET ends_on = CASE
+                    WHEN extract(day FROM ends_on + 1) = 1
+                    THEN (ends_on + 1 + make_interval(months => renewal_months))::date - 1
+                    ELSE (ends_on + make_interval(months => renewal_months))::date
+                END,
                 version = version + 1
           WHERE id = $1",
     )
