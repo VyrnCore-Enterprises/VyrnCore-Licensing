@@ -104,7 +104,7 @@ impl Shop {
         })
     }
 
-    async fn coupon(&self, code: &str, max: Option<i32>) {
+    pub(super) async fn coupon(&self, code: &str, max: Option<i32>) {
         let discount = self
             .app
             .created(

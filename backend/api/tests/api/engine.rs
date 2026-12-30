@@ -733,3 +733,40 @@ async fn an_ended_subscription_takes_no_more_money() {
         "{detail}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_full_refund_releases_the_coupon() {
+    let shop = shop().await;
+    shop.coupon("UNO", Some(1)).await;
+    let mut cart = shop.cart(1);
+    cart["coupon_code"] = json!("UNO");
+    let (status, order) = shop.app.order(ROOT, "refund-cpn-a", &cart).await;
+    assert_eq!(status, StatusCode::CREATED, "{order}");
+    let id = order["id"].as_str().unwrap();
+    let total = shop.app.read(&format!("/admin/v1/orders/{id}")).await["total"].clone();
+    let (status, payment) = shop
+        .app
+        .keyed(
+            "/admin/v1/payments",
+            "refund-cpn-pay",
+            json!({ "order_id": id, "amount": total, "method": "bank_transfer",
+                    "status": "succeeded" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{payment}");
+    let (status, body) = shop
+        .app
+        .keyed(
+            &format!(
+                "/admin/v1/payments/{}/refunds",
+                payment["id"].as_str().unwrap()
+            ),
+            "refund-cpn-ref",
+            json!({ "amount": total, "reason": "errore" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (status, body) = shop.app.order(ROOT, "refund-cpn-b", &cart).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    shop.app.close().await;
+}

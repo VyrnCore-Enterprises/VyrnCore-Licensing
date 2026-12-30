@@ -1,7 +1,7 @@
 //! Payments and refunds. Recording money is what activates orders.
 pub mod provider;
 
-use super::fulfilment;
+use super::{fulfilment, pricing};
 use crate::{
     error::{ApiError, ApiResult},
     http::{AppState, Auth, idempotency_key},
@@ -380,15 +380,18 @@ pub async fn refund_payment(
         let actor = Some(auth.principal.user_id);
         fulfilment::fail_pending_payments(&mut tx, order).await?;
         fulfilment::revoke(&mut tx, order, actor).await?;
-        let cancelled = sqlx::query(
+        let cancelled: Option<Option<Uuid>> = sqlx::query_scalar(
             "UPDATE commerce.orders SET status = 'cancelled'
-              WHERE id = $1 AND status IN ('pending', 'confirmed')",
+              WHERE id = $1 AND status IN ('pending', 'confirmed') RETURNING coupon_id",
         )
         .bind(order)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
-        if cancelled == 1 {
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(coupon) = cancelled {
+            // As when staff cancel an order: the coupon becomes available again.
+            if let Some(coupon) = coupon {
+                pricing::count_redemption(&mut tx, coupon, -1).await?;
+            }
             super::order_store::add_history(&mut tx, order, "cancelled", "rimborso totale", actor)
                 .await?;
         }

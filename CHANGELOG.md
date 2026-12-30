@@ -4,6 +4,12 @@
 ### Corretto
 - Un rinnovo pagato in parte non si può più incassare (né aprire sul sito) dopo la fine
   dell'abbonamento; un incasso già in arrivo non viene più registrato come «Rinnovo pagato».
+- Il rimborso totale che annulla un ordine libera il coupon, come l'annullamento manuale.
+- Il rinvio manuale di un webhook viene registrato nell'audit.
+
+### Sicurezza
+- I webhook in uscita rifiutano anche gli indirizzi CGNAT, multicast, riservati e IPv4
+  privati nascosti in IPv6 (NAT64, 6to4).
 
 ### Server
 - Deploy su un solo server con PostgreSQL (TLS) e Keycloak: `infrastructure/deploy/vps/`.
