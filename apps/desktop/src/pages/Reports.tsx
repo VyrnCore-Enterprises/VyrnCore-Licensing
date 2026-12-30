@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { describe, useApp } from '../api/client';
-import { type CustomerSummary, type Product, money, percent } from '../api/commerce';
+import { money, percent } from '../api/commerce';
 import { useGet } from '../api/hooks';
 import { Alert, Button, Card, PageHeader, Table } from '../ds';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, RecordSelect, SelectInput, TextInput } from '../ds/forms';
 import { MonthlyChart } from './MonthlyChart';
 
 export interface Metrics {
@@ -60,8 +60,6 @@ export function cell(value: string, kind: ReportTable['columns'][number]['kind']
 export function Reports() {
   const { can } = useApp();
   const reports = useGet<Available[]>('/reports');
-  const customers = useGet<CustomerSummary[]>('/customers', can('customers.read'));
-  const products = useGet<Product[]>('/products', can('catalog.read'));
   const [filters, setFilters] = useState(empty);
   const [selected, setSelected] = useState('');
   const set = (key: keyof Filters) => (value: string) => setFilters((f) => ({ ...f, [key]: value }));
@@ -77,10 +75,10 @@ export function Reports() {
             <TextInput label="Dal" type="date" value={filters.from} onChange={set('from')} />
             <TextInput label="Al" type="date" value={filters.to} onChange={set('to')} />
             {can('catalog.read') && (
-              <SelectInput label="Prodotto" value={filters.product_id} onChange={set('product_id')} options={[['', 'Tutti'], ...(products.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
+              <RecordSelect label="Prodotto" path="/products" value={filters.product_id} onChange={set('product_id')} empty="Tutti" />
             )}
             {can('customers.read') && (
-              <SelectInput label="Cliente" value={filters.customer_id} onChange={set('customer_id')} options={[['', 'Tutti'], ...(customers.data ?? []).map((c): [string, string] => [c.id, c.name])]} />
+              <RecordSelect label="Cliente" path="/customers" value={filters.customer_id} onChange={set('customer_id')} empty="Tutti" />
             )}
             <SelectInput label="Tipo di vendita" value={filters.sale_type} onChange={set('sale_type')} options={[['', 'Tutti'], ['one_time', 'Una tantum'], ['new_subscription', 'Nuovo abbonamento'], ['renewal', 'Rinnovo']]} />
           </div>

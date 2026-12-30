@@ -6,7 +6,7 @@ import { type Entitlement, type License, type LicenseDetail as Detail, date, dat
 import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
-import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
+import { Loaded, RecordSelect, TextInput, Paged, SearchInput } from '../ds/forms';
 
 const tone = (status: string) => (status === 'active' ? 'success' : status === 'revoked' ? 'danger' : 'neutral');
 
@@ -85,8 +85,6 @@ export function Licenses() {
 }
 
 function Issue() {
-  const customers = useGet<CustomerSummary[]>('/customers');
-  const products = useGet<Product[]>('/products');
   const send = useSend();
   const [customer, setCustomer] = useState('');
   const [product, setProduct] = useState('');
@@ -106,8 +104,8 @@ function Issue() {
           });
         }}
       >
-        <SelectInput label="Cliente" required value={customer} onChange={setCustomer} options={[['', 'Scegli…'], ...(customers.data ?? []).filter((c) => c.status === 'active').map((c): [string, string] => [c.id, c.name])]} />
-        <SelectInput label="Prodotto" required value={product} onChange={setProduct} options={[['', 'Scegli…'], ...(products.data ?? []).filter((p) => p.product_type !== 'bundle').map((p): [string, string] => [p.id, p.name])]} />
+        <RecordSelect label="Cliente" path="/customers" required value={customer} onChange={setCustomer} empty="Scegli…" accept={(c: CustomerSummary) => c.status === 'active'} />
+        <RecordSelect label="Prodotto" path="/products" required value={product} onChange={setProduct} empty="Scegli…" accept={(p: Product) => p.product_type !== 'bundle'} />
         <TextInput label="Dispositivi" type="number" min={1} max={100000} required value={seats} onChange={setSeats} />
         <TextInput label="Scadenza (facoltativa)" type="date" value={expiry} onChange={setExpiry} />
         <div><Button type="submit" variant="secondary" disabled={send.isPending}>Emetti licenza</Button></div>

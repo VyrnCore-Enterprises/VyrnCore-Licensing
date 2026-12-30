@@ -7,14 +7,13 @@ import {
 } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
 import { Alert, Button, Card, PageHeader } from '../ds';
-import { SelectInput, TextInput } from '../ds/forms';
+import { RecordSelect, SelectInput, TextInput } from '../ds/forms';
 import { OrderTotals } from './Orders';
 
 const emptyLine = { plan_id: '', quantity: '1', unit_price: '' };
 
 export function OrderNew() {
   const { can } = useApp();
-  const customers = useGet<CustomerSummary[]>('/customers');
   const plans = useGet<Plan[]>('/plans');
   const [customer, setCustomer] = useState('');
   const [currency, setCurrency] = useState('EUR');
@@ -72,14 +71,14 @@ export function OrderNew() {
     );
   }
 
-  const failure = customers.error ?? plans.error ?? quote.error ?? create.error;
+  const failure = plans.error ?? quote.error ?? create.error;
   return (
     <>
       <PageHeader back={{ to: '/orders', label: 'Ordini' }} title="Nuovo ordine" description="Prezzi IVA esclusa. I totali sono calcolati dal server." />
       <div className="space-y-4">
         <Card>
           <form onSubmit={calculate} className="grid gap-4 sm:grid-cols-2">
-            <SelectInput label="Cliente" required value={customer} onChange={setCustomer} options={[['', 'Scegli…'], ...(customers.data ?? []).filter((c) => c.status === 'active').map((c): [string, string] => [c.id, c.name])]} />
+            <RecordSelect label="Cliente" path="/customers" required value={customer} onChange={setCustomer} empty="Scegli…" accept={(c: CustomerSummary) => c.status === 'active'} />
             <SelectInput label="Valuta" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => [c, c])} />
             <SelectInput label="Metodo di pagamento" value={payment} onChange={setPayment} options={['bank_transfer', 'card', 'cash', 'other'].map((p) => [p, labels[p]])} />
             <TextInput label="Codice promozionale" maxLength={40} value={coupon} onChange={(v) => setCoupon(v.toUpperCase())} />

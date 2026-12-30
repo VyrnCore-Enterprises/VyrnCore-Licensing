@@ -24,6 +24,21 @@ export function usePages<T>(path: string) {
   });
 }
 
+export const MATCHES = 50;
+
+/** The first records matching a search, for a field that picks one of them. */
+export function useMatches<T>(path: string, q: string, enabled = true) {
+  const { api } = useApp();
+  const url = `${path}?limit=${MATCHES}&q=${encodeURIComponent(q)}`;
+  return useQuery({
+    queryKey: ['get', url],
+    queryFn: () => api<T[]>('GET', url),
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+}
+
 /** A write; afterwards every read is refreshed, because totals and lists overlap. */
 export function useSend<T = unknown>() {
   const { api } = useApp();

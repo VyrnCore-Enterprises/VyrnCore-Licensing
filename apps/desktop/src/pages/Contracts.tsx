@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
-import { type CustomerSummary, CURRENCIES, DECIMAL_PATTERN, type Product, decimalInput, money } from '../api/commerce';
+import { CURRENCIES, DECIMAL_PATTERN, decimalInput, money } from '../api/commerce';
 import { type Contract, type ContractDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
-import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
+import { Loaded, RecordSelect, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 import { Attachments } from './Attachments';
 
 const state = (c: Contract) =>
@@ -71,8 +71,6 @@ function ContractForm({
   onSubmit: (body: unknown) => void;
 }) {
   const { can } = useApp();
-  const customers = useGet<CustomerSummary[]>('/customers', can('customers.read'));
-  const products = useGet<Product[]>('/products', can('catalog.read'));
   const [form, setForm] = useState({
     customer_id: initial?.customer_id ?? '', product_id: initial?.product_id ?? '',
     title: initial?.title ?? '', terms: initial?.terms ?? '', starts_on: initial?.starts_on ?? '',
@@ -97,8 +95,8 @@ function ContractForm({
       }}
     >
       <TextInput label="Titolo" required maxLength={200} value={form.title} onChange={set('title')} />
-      <SelectInput label="Cliente" required value={form.customer_id} onChange={set('customer_id')} options={[['', 'Scegli…'], ...(customers.data ?? []).map((c): [string, string] => [c.id, c.name])]} />
-      <SelectInput label="Prodotto o servizio" value={form.product_id} onChange={set('product_id')} options={[['', 'Nessuno'], ...(products.data ?? []).map((p): [string, string] => [p.id, p.name])]} />
+      <RecordSelect label="Cliente" path="/customers" enabled={can('customers.read')} required value={form.customer_id} onChange={set('customer_id')} empty="Scegli…" />
+      <RecordSelect label="Prodotto o servizio" path="/products" enabled={can('catalog.read')} value={form.product_id} onChange={set('product_id')} empty="Nessuno" />
       <SelectInput label="Stato" value={form.status} onChange={set('status')} options={['draft', 'active', 'terminated'].map((s) => [s, engineLabels[s]])} />
       <TextInput label="Data di inizio" type="date" required value={form.starts_on} onChange={set('starts_on')} />
       <TextInput label="Data di scadenza" type="date" required={form.auto_renew} value={form.ends_on} onChange={set('ends_on')} />

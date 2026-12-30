@@ -8,6 +8,8 @@
 ### Uso quotidiano e sicurezza
 - Gli elenchi non si fermano più a 500 righe: si leggono a pagine («Carica altri») e
   ordini, pagamenti, abbonamenti, licenze, diritti e contratti hanno la ricerca.
+- I menu di scelta di clienti e prodotti hanno la ricerca quando le voci sono più di 50:
+  si raggiunge qualsiasi record, anche oltre i primi 500.
 - Sessione scaduta: si torna alla schermata di accesso, con il motivo.
 - Ctrl+K cerca anche clienti e prodotti.
 - «Avvia con Windows» nel menu dell'area di notifica: parte senza aprire la finestra.

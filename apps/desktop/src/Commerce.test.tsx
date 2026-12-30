@@ -16,7 +16,7 @@ const plan = {
 };
 const totals = { subtotal: '10', discount_total: '0', tax_total: '2.2', total: '12.2', items: [] };
 
-function open(hash: string, permissions: string[], keys: (string | undefined)[] = []) {
+function open(hash: string, permissions: string[], keys: (string | undefined)[] = [], many = false) {
   const session: Session = {
     isSignedIn: async () => true,
     signIn: async () => {},
@@ -35,6 +35,11 @@ function open(hash: string, permissions: string[], keys: (string | undefined)[] 
         const rows = path.endsWith('offset=0') ? Array.from({ length: 50 }, (_, i) => ({ ...customer, id: `c${i}`, name: `Cliente ${i}` })) : [{ ...customer, id: 'c50', name: 'Ultimo' }];
         return { status: 200, body: rows };
       }
+      if (path.startsWith('/admin/v1/customers?limit=50')) {
+        // The picker: a full first page, and one record that only a search finds.
+        if (path.endsWith('q=')) return { status: 200, body: many ? Array.from({ length: 50 }, (_, i) => ({ ...customer, id: `m${i}`, name: `Primo ${i}` })) : [customer] };
+        return { status: 200, body: [{ ...customer, id: 'far', name: 'Lontano' }] };
+      }
       if (path.startsWith('/admin/v1/customers')) return { status: 200, body: [customer] };
       if (path.startsWith('/admin/v1/plans')) return { status: 200, body: [plan] };
       return { status: 200, body: [] };
@@ -51,6 +56,17 @@ function open(hash: string, permissions: string[], keys: (string | undefined)[] 
 afterEach(cleanup);
 
 describe('commerce screens', () => {
+  it('searches for a customer beyond the first matches and keeps the choice', async () => {
+    open('#/orders/new', ['customers.read', 'pricing.read', 'orders.write'], [], true);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Cerca: Cliente'), 'lon');
+    await screen.findByRole('option', { name: 'Lontano' });
+    await user.selectOptions(screen.getByLabelText('Cliente'), 'far');
+    await user.clear(screen.getByLabelText('Cerca: Cliente'));
+    await screen.findByRole('option', { name: 'Primo 0' });
+    expect((screen.getByLabelText('Cliente') as HTMLSelectElement).value).toBe('far');
+  });
+
   it('reuses the idempotency key on retry and changes it with the order', async () => {
     const keys: (string | undefined)[] = [];
     open('#/orders/new', ['customers.read', 'pricing.read', 'orders.write'], keys);

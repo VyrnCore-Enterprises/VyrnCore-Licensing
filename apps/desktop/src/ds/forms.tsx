@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { describe } from '../api/client';
+import { MATCHES, useMatches } from '../api/hooks';
 import { Alert, Button, Field, inputClass } from '.';
 
 export function TextInput({
@@ -64,6 +65,70 @@ export function SelectInput({
         </select>
       )}
     </Field>
+  );
+}
+
+/**
+ * Picks one customer or product. The list holds the first matches only; when there may be
+ * more, a search field appears above it, so that any record can be reached.
+ */
+export function RecordSelect<T extends { id: string; name: string }>({
+  label,
+  path,
+  value,
+  onChange,
+  empty,
+  accept,
+  enabled,
+  required,
+}: {
+  label: string;
+  path: '/customers' | '/products';
+  value: string;
+  onChange: (value: string) => void;
+  /** Text of the choice that selects nothing. */
+  empty: string;
+  accept?: (record: T) => boolean;
+  enabled?: boolean;
+  required?: boolean;
+}) {
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<[string, string]>();
+  const query = useMatches<T>(path, q, enabled);
+  const found = query.data ?? [];
+  const options = found.filter((r) => accept?.(r) ?? true).map((r): [string, string] => [r.id, r.name]);
+  // The chosen record stays in the list while the search looks for something else.
+  if (value && picked?.[0] === value && !options.some(([id]) => id === value)) options.unshift(picked);
+
+  return (
+    <div className="space-y-2">
+      {(q !== '' || found.length === MATCHES) && (
+        <Field label={`Cerca: ${label}`}>
+          {(id) => (
+            <input
+              id={id}
+              type="search"
+              value={q}
+              className={inputClass}
+              onChange={(e) => setQ(e.target.value)}
+              // Enter must not send the surrounding form.
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            />
+          )}
+        </Field>
+      )}
+      <SelectInput
+        label={label}
+        required={required}
+        value={value}
+        onChange={(next) => {
+          setPicked(options.find(([id]) => id === next));
+          onChange(next);
+        }}
+        options={[['', empty], ...options]}
+      />
+      {query.error && <Alert>{describe(query.error)}</Alert>}
+    </div>
   );
 }
 

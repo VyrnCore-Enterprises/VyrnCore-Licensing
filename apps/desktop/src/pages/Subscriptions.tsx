@@ -6,7 +6,7 @@ import { type Subscription, type SubscriptionDetail as Detail, date, dateTime, e
 import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
-import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
+import { Loaded, RecordSelect, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 
 const tone = (status: string) =>
   status === 'active' || status === 'trialing' ? 'success' : status === 'past_due' ? 'danger' : 'neutral';
@@ -61,7 +61,6 @@ export function Subscriptions() {
 }
 
 function Trial() {
-  const customers = useGet<CustomerSummary[]>('/customers');
   const plans = useGet<Plan[]>('/plans');
   const send = useSend();
   const [customer, setCustomer] = useState('');
@@ -80,7 +79,7 @@ function Trial() {
           send.mutate({ method: 'POST', path: '/subscriptions', body: { customer_id: customer, plan_id: plan, currency, quantity: Number(quantity), auto_renew: renew } });
         }}
       >
-        <SelectInput label="Cliente" required value={customer} onChange={setCustomer} options={[['', 'Scegli…'], ...(customers.data ?? []).filter((c) => c.status === 'active').map((c): [string, string] => [c.id, c.name])]} />
+        <RecordSelect label="Cliente" path="/customers" required value={customer} onChange={setCustomer} empty="Scegli…" accept={(c: CustomerSummary) => c.status === 'active'} />
         <SelectInput label="Piano con prova" required value={plan} onChange={setPlan} options={[['', 'Scegli…'], ...trials.map((p): [string, string] => [p.id, `${p.product_name} — ${p.name} (${p.trial_days} giorni)`])]} />
         <SelectInput label="Valuta" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => [c, c])} />
         <TextInput label="Quantità" type="number" min={1} max={100000} required value={quantity} onChange={setQuantity} />

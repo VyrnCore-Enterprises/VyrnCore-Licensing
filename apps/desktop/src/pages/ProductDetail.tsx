@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import {
-  type Category, type CustomerSummary, CURRENCIES, DECIMAL_PATTERN, type Plan,
+  type Category, CURRENCIES, DECIMAL_PATTERN, type Plan,
   type PriceRecord, type Product, type ProductDetail as Detail, billingLabel, decimalInput, money,
 } from '../api/commerce';
 import { useGet, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, inputClass, Empty } from '../ds';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, RecordSelect, SelectInput, TextInput } from '../ds/forms';
 import { Attachments } from './Attachments';
 import { Features } from './Features';
 import { ProductForm } from './ProductForm';
@@ -60,11 +60,9 @@ export function ProductDetail() {
 }
 
 function Bundle({ productId, items, writable }: { productId: string; items: Detail['bundle_items']; writable: boolean }) {
-  const products = useGet<Product[]>('/products');
   const send = useSend();
   const [choice, setChoice] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const name = (id: string) => products.data?.find((p) => p.id === id)?.name ?? id;
   const save = (next: Detail['bundle_items']) =>
     send.mutate({ method: 'PUT', path: `/products/${productId}/bundle-items`, body: next });
 
@@ -73,7 +71,7 @@ function Bundle({ productId, items, writable }: { productId: string; items: Deta
       <ul className="mb-4 space-y-2 text-sm">
         {items.map((item) => (
           <li key={item.product_id} className="flex items-center gap-3">
-            <span>{item.quantity} × {name(item.product_id)}</span>
+            <span>{item.quantity} × <ProductName id={item.product_id} /></span>
             {writable && <Button variant="danger" onClick={() => save(items.filter((i) => i !== item))}>Rimuovi</Button>}
           </li>
         ))}
@@ -87,7 +85,7 @@ function Bundle({ productId, items, writable }: { productId: string; items: Deta
             save([...items.filter((i) => i.product_id !== choice), { product_id: choice, quantity: Number(quantity) }]);
           }}
         >
-          <SelectInput label="Prodotto incluso" required value={choice} onChange={setChoice} options={[['', 'Scegli…'], ...(products.data ?? []).filter((p) => p.product_type !== 'bundle').map((p): [string, string] => [p.id, p.name])]} />
+          <RecordSelect label="Prodotto incluso" path="/products" required value={choice} onChange={setChoice} empty="Scegli…" accept={(p: Product) => p.product_type !== 'bundle'} />
           <TextInput label="Quantità inclusa" type="number" min={1} max={10000} required value={quantity} onChange={setQuantity} />
           <Button type="submit" variant="secondary" disabled={send.isPending}>Aggiungi al bundle</Button>
         </form>
@@ -97,12 +95,17 @@ function Bundle({ productId, items, writable }: { productId: string; items: Deta
   );
 }
 
+/** Read one by one: an included product may be far down the catalogue. */
+function ProductName({ id }: { id: string }) {
+  const product = useGet<Detail>(`/products/${id}`);
+  return <>{product.data?.name ?? id}</>;
+}
+
 const emptyPlan = { name: '', billing: 'one_time', interval_count: '1', trial_days: '0', customer_id: '' };
 
 function Plans({ productId }: { productId: string }) {
   const { can } = useApp();
   const plans = useGet<Plan[]>(`/plans?product_id=${productId}`);
-  const customers = useGet<CustomerSummary[]>('/customers', can('customers.read'));
   const send = useSend();
   const [form, setForm] = useState(emptyPlan);
   const writable = can('pricing.write');
@@ -143,7 +146,7 @@ function Plans({ productId }: { productId: string }) {
         >
           <TextInput label="Nome piano" required maxLength={100} value={form.name} onChange={set('name')} />
           <SelectInput label="Fatturazione" value={form.billing} onChange={set('billing')} options={[['one_time', 'Una tantum'], ['month', 'A mesi'], ['year', 'Ad anni']]} />
-          <SelectInput label="Riservato al cliente" value={form.customer_id} onChange={set('customer_id')} options={[['', 'Tutti'], ...(customers.data ?? []).map((c): [string, string] => [c.id, c.name])]} />
+          <RecordSelect label="Riservato al cliente" path="/customers" enabled={can('customers.read')} value={form.customer_id} onChange={set('customer_id')} empty="Tutti" />
           {recurring && <TextInput label="Ogni quanti periodi" type="number" min={1} max={120} required value={form.interval_count} onChange={set('interval_count')} />}
           {recurring && <TextInput label="Giorni di prova" type="number" min={0} max={365} required value={form.trial_days} onChange={set('trial_days')} />}
           <div className="self-end"><Button type="submit" variant="secondary" disabled={send.isPending}>Crea piano</Button></div>
