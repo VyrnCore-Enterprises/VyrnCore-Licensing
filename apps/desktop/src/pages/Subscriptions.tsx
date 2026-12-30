@@ -14,7 +14,7 @@ const tone = (status: string) =>
 export function SubscriptionTable({ rows }: { rows: Subscription[] }) {
   if (rows.length === 0) return <Empty>Nessun abbonamento.</Empty>;
   return (
-    <Table headers={['Cliente', 'Prodotto e piano', 'Stato', 'Fine periodo', 'Rinnovo', 'Prezzo']}>
+    <Table headers={['Cliente', 'Prodotto e piano', 'Stato', 'Fine periodo', 'Rinnovo', 'Prezzo']} numeric={['Prezzo']}>
       {rows.map((s) => (
         <tr key={s.id}>
           <td>{s.customer_name}</td>

@@ -7,6 +7,8 @@
 - Nuovo ordine: «Calcola totali» è il pulsante principale, «Rimuovi» compare solo con più
   righe e viene detto se non ci sono piani nella valuta scelta.
 - Sconti e codici promozionali hanno lo stato vuoto.
+- Dashboard: indicatori in griglia; «Ordini in attesa» e «Pagamenti falliti» aprono
+  l'elenco già filtrato. Le intestazioni delle colonne di importi sono allineate ai valori.
 - Ricerca e filtro affiancati; numeri d'ordine e date non vanno più a capo.
 - Importi sempre con il separatore delle migliaia; date e ore senza secondi.
 - «Usa il residuo» compila l'importo quando si registra un pagamento.

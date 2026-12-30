@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { DECIMAL_PATTERN, type Order, decimalInput, labels, money } from '../api/commerce';
 import { type Payment, dateTime, engineLabels } from '../api/engine';
@@ -9,7 +9,10 @@ import { useAttemptKey } from '../ds/actions';
 import { Loaded, SelectInput, TextInput, Paged, SearchInput, Toolbar } from '../ds/forms';
 
 export function Payments() {
-  const [status, setStatus] = useState('');
+  // In the address, so the dashboard can link to a filtered list and "back" keeps the filter.
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') ?? '';
+  const setStatus = (value: string) => setParams(value ? { status: value } : {}, { replace: true });
   const [q, setQ] = useState('');
   const payments = usePages<Payment>(`/payments?status=${status}&q=${encodeURIComponent(q)}`);
   return (
@@ -35,7 +38,7 @@ export function PaymentList({ rows }: { rows: Payment[] }) {
   if (rows.length === 0) return <Empty>Nessun pagamento.</Empty>;
   return (
     <>
-      <Table headers={['Data', 'Ordine', 'Cliente', 'Metodo', 'Stato', 'Importo', 'Rimborsato', '']}>
+      <Table headers={['Data', 'Ordine', 'Cliente', 'Metodo', 'Stato', 'Importo', 'Rimborsato', '']} numeric={['Importo', 'Rimborsato']}>
         {rows.map((p) => (
           <tr key={p.id}>
             <td className="whitespace-nowrap">{dateTime(p.created_at)}</td>

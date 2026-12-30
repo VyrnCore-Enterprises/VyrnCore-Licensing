@@ -163,13 +163,13 @@ export function CustomerDetail() {
                       rows.length === 0 ? (
                         <p className="text-sm text-muted">Nessun ordine.</p>
                       ) : (
-                        <Table headers={['Numero', 'Data', 'Stato', 'Totale']}>
+                        <Table headers={['Numero', 'Data', 'Stato', 'Totale']} numeric={['Totale']}>
                           {rows.map((o) => (
                             <tr key={o.id}>
                               <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
                               <td>{new Date(o.created_at).toLocaleDateString('it-IT')}</td>
                               <td><OrderBadge status={o.status} /></td>
-                              <td className="tabular-nums">{money(o.total, o.currency)}</td>
+                              <td className="text-right tabular-nums">{money(o.total, o.currency)}</td>
                             </tr>
                           ))}
                         </Table>
