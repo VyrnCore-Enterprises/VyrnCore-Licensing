@@ -178,6 +178,12 @@ pub async fn record_payment(
             "a cancelled or refunded order cannot be paid",
         ));
     }
+    if fulfilment::renews_ended_subscription(&mut tx, body.order_id).await? {
+        return Err(ApiError::conflict(
+            "subscription_ended",
+            "the subscription has ended: refund what was collected for this renewal",
+        ));
+    }
     let committed: Decimal = sqlx::query_scalar(
         "SELECT COALESCE(sum(p.amount - COALESCE(
                     (SELECT sum(r.amount) FROM commerce.refunds r WHERE r.payment_id = p.id), 0)), 0)

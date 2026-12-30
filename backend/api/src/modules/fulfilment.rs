@@ -22,6 +22,21 @@ pub async fn log_subscription(
     Ok(())
 }
 
+/// Whether the order renews a subscription that is over: nothing is left to pay for.
+pub async fn renews_ended_subscription(
+    conn: &mut PgConnection,
+    order: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM commerce.orders o
+           JOIN commerce.subscriptions s ON s.id = o.subscription_id
+          WHERE o.id = $1 AND o.provisioned_at IS NULL AND s.status IN ('cancelled', 'expired'))",
+    )
+    .bind(order)
+    .fetch_one(conn)
+    .await
+}
+
 /// Activates an order once, when what was collected covers its total (a free order
 /// covers it by definition). Safe to call repeatedly: the order row is locked.
 pub async fn settle(
@@ -95,9 +110,11 @@ async fn renew(
     .execute(&mut *conn)
     .await?
     .rows_affected();
-    if renewed == 1 {
-        record_period(conn, subscription).await?;
+    if renewed == 0 {
+        // Money already on its way when the subscription ended: kept so it can be refunded.
+        return log_subscription(conn, subscription, "paid_after_end", actor).await;
     }
+    record_period(conn, subscription).await?;
     log_subscription(conn, subscription, "renewed", actor).await
 }
 

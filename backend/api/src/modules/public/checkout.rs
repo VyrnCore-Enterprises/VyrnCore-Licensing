@@ -199,6 +199,12 @@ async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResul
     if status == "cancelled" || closed {
         return Err(ApiError::conflict("order_closed", "the order is closed"));
     }
+    if fulfilment::renews_ended_subscription(&mut tx, order).await? {
+        return Err(ApiError::conflict(
+            "subscription_ended",
+            "the subscription has ended",
+        ));
+    }
     let open: Option<String> = sqlx::query_scalar(
         "SELECT s.url FROM commerce.checkout_sessions s
            JOIN commerce.payments p ON p.id = s.payment_id

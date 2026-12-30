@@ -41,6 +41,7 @@ const messages: Record<string, string> = {
   invalid_transition: 'Cambio di stato non consentito.',
   overpayment: 'I pagamenti supererebbero il totale dell’ordine.',
   order_closed: 'L’ordine è annullato o rimborsato.',
+  subscription_ended: 'L’abbonamento è concluso: rimborsa quanto già incassato per questo rinnovo.',
   has_payments: 'Prima di annullare l’ordine registra il rimborso dei pagamenti.',
   refund_not_allowed: 'Si può rimborsare solo quanto incassato.',
   trial_used: 'Il cliente ha già avuto una prova di questo prodotto.',

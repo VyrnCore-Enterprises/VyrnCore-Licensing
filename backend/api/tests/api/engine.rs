@@ -621,3 +621,115 @@ async fn a_customer_with_a_live_subscription_cannot_be_erased() {
     assert_eq!(body["code"], "active_subscriptions");
     shop.app.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_first_paid_period_starts_where_the_trial_ends() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let monthly = shop.recurring_plan("Mensile", "month", 30, "10").await;
+    let subscription = app
+        .created(
+            "/admin/v1/subscriptions",
+            json!({
+                "customer_id": shop.customer, "plan_id": monthly, "currency": "EUR",
+                "quantity": 1, "auto_renew": true,
+            }),
+        )
+        .await;
+    // The trial ends within the renewal lead time only if the days have gone by.
+    sqlx::query(
+        "UPDATE commerce.subscriptions SET anchor = anchor - interval '29 days',
+             current_period_start = current_period_start - interval '29 days',
+             current_period_end = current_period_end - interval '29 days' WHERE id = $1::uuid",
+    )
+    .bind(&subscription)
+    .execute(&app.owner)
+    .await
+    .unwrap();
+    app.ok(
+        Method::POST,
+        "/admin/v1/subscriptions/run-billing",
+        json!({}),
+    )
+    .await;
+    let path = format!("/admin/v1/subscriptions/{subscription}");
+    let renewal = app.read(&path).await["orders"][0].clone();
+    let total = renewal["total"].as_str().unwrap().to_owned();
+    let (status, body) = app
+        .pay(
+            renewal["id"].as_str().unwrap(),
+            &total,
+            "trial-first-01",
+            "succeeded",
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+
+    let full: bool = sqlx::query_scalar(
+        "SELECT current_period_end = current_period_start + interval '1 month'
+           FROM commerce.subscriptions WHERE id = $1::uuid",
+    )
+    .bind(&subscription)
+    .fetch_one(&app.owner)
+    .await
+    .unwrap();
+    assert!(full, "the trial must not be taken out of the paid month");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_ended_subscription_takes_no_more_money() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let monthly = shop.recurring_plan("Mensile", "month", 0, "10").await;
+    let (order, total) = shop.new_order(&monthly, "ended-order-01").await;
+    app.pay(&order, &total, "ended-first-01", "succeeded").await;
+    let subscription = app.read("/admin/v1/subscriptions").await[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    app.elapse(&subscription).await;
+    app.ok(
+        Method::POST,
+        "/admin/v1/subscriptions/run-billing",
+        json!({}),
+    )
+    .await;
+    let path = format!("/admin/v1/subscriptions/{subscription}");
+    let renewal = app.read(&path).await["orders"][1]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    app.pay(&renewal, "2", "ended-part-01", "succeeded").await;
+    let (_, waiting) = app.pay(&renewal, "3", "ended-wait-01", "pending").await;
+    app.ok(
+        Method::POST,
+        &format!("{path}/cancel"),
+        json!({ "at_period_end": false }),
+    )
+    .await;
+
+    let (status, body) = app.pay(&renewal, "1", "ended-late-01", "succeeded").await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["code"], "subscription_ended");
+
+    // Money already on its way is still recorded, without claiming a renewal.
+    app.ok(
+        Method::PUT,
+        &format!(
+            "/admin/v1/payments/{}/status",
+            waiting["id"].as_str().unwrap()
+        ),
+        json!({ "status": "succeeded" }),
+    )
+    .await;
+    let detail = app.read(&path).await;
+    assert_eq!(detail["status"], "cancelled", "{detail}");
+    assert!(
+        !detail["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["event"] == "renewed"),
+        "{detail}"
+    );
+}
