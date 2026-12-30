@@ -107,7 +107,8 @@ export function Shell({ onSignOut, children }: { onSignOut: () => void; children
           <button type="button" title={`Aspetto: ${themes.find(([t]) => t === theme)![1]}. Clic per: ${nextTheme[1]}`} aria-label="Cambia aspetto" onClick={() => setTheme(nextTheme[0])} className="grid size-9 place-items-center rounded-md border border-line hover:bg-raised">
             <ThemeIcon size={17} aria-hidden />
           </button>
-          {can('orders.write') && (
+          {/* The orders pages have their own button: two side by side would only confuse. */}
+          {can('orders.write') && !['/orders', '/orders/new'].includes(pathname) && (
             <Link to="/orders/new" className="inline-flex items-center gap-1.5 rounded-md bg-accent-strong px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent">
               <Plus size={16} aria-hidden />
               Crea ordine

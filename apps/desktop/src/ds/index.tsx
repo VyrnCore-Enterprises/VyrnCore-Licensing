@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { type ButtonHTMLAttributes, type ReactNode, useId } from 'react';
+import { labels } from '../api/commerce';
 
 export const inputClass =
   'w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-text transition-colors ' +
@@ -65,6 +66,7 @@ const tones = {
   accent: 'border-cyan/30 bg-cyan/10 text-cyan',
   success: 'border-success/30 bg-success/10 text-success',
   danger: 'border-danger/30 bg-danger/10 text-danger',
+  warn: 'border-warn/30 bg-warn/10 text-warn',
 };
 
 export function Badge({
@@ -79,6 +81,13 @@ export function Badge({
       {children}
     </span>
   );
+}
+
+const orderTones: Record<string, keyof typeof tones> = { pending: 'warn', confirmed: 'accent', fulfilled: 'success', cancelled: 'danger' };
+
+/** One colour for each order state, the same wherever an order appears. */
+export function OrderBadge({ status }: { status: string }) {
+  return <Badge tone={orderTones[status]}>{labels[status] ?? status}</Badge>;
 }
 
 export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'success'; children: ReactNode }) {

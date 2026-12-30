@@ -1,9 +1,9 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { type Dashboard as Data, labels, money } from '../api/commerce';
+import { type Dashboard as Data, money } from '../api/commerce';
 import { useApp } from '../api/client';
 import { useGet } from '../api/hooks';
-import { Badge, Card, PageHeader, Table, Empty } from '../ds';
+import { OrderBadge, Card, PageHeader, Table, Empty } from '../ds';
 import { Loaded } from '../ds/forms';
 import { MonthlyChart } from './MonthlyChart';
 import type { Metrics } from './Reports';
@@ -96,7 +96,7 @@ export function Dashboard() {
                     <tr key={o.id}>
                       <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
                       <td>{o.billing_name}</td>
-                      <td><Badge>{labels[o.status]}</Badge></td>
+                      <td><OrderBadge status={o.status} /></td>
                       <td className="text-right tabular-nums">{money(o.total, o.currency)}</td>
                     </tr>
                   ))}

@@ -150,7 +150,8 @@ export const labels: Record<string, string> = {
 
 /** Display only: calculations happen on the server with exact decimals. */
 export const money = (amount: string, currency: string) =>
-  new Intl.NumberFormat('it-IT', { style: 'currency', currency }).format(Number(amount));
+  // Italian rules would write 4488,00: the thousands separator is always wanted here.
+  new Intl.NumberFormat('it-IT', { style: 'currency', currency, useGrouping: 'always' }).format(Number(amount));
 
 export const percent = (value: string) => `${Number(value).toLocaleString('it-IT')}%`;
 
