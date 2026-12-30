@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Customer, type CustomerSummary, type OrderSummary, labels, money } from '../api/commerce';
 import { useGet, usePages, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
+import { Alert, Badge, OrderBadge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
 import { Loaded, SelectInput, TextInput, SearchInput, Paged } from '../ds/forms';
 import { CustomerRecords } from './CustomerRecords';
 import { WebsiteAccount } from './Integrations';
@@ -168,7 +168,7 @@ export function CustomerDetail() {
                             <tr key={o.id}>
                               <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
                               <td>{new Date(o.created_at).toLocaleDateString('it-IT')}</td>
-                              <td>{labels[o.status]}</td>
+                              <td><OrderBadge status={o.status} /></td>
                               <td className="tabular-nums">{money(o.total, o.currency)}</td>
                             </tr>
                           ))}

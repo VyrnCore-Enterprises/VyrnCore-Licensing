@@ -104,4 +104,4 @@ export const engineLabels: Record<string, string> = {
 
 export const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString('it-IT') : 'senza scadenza';
-export const dateTime = (value: string) => new Date(value).toLocaleString('it-IT');
+export const dateTime = (value: string) => new Date(value).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });

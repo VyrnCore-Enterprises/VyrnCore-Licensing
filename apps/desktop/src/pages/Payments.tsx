@@ -6,7 +6,7 @@ import { type Payment, dateTime, engineLabels } from '../api/engine';
 import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
 import { useAttemptKey } from '../ds/actions';
-import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput, Toolbar } from '../ds/forms';
 
 export function Payments() {
   const [status, setStatus] = useState('');
@@ -17,12 +17,10 @@ export function Payments() {
       <PageHeader title="Pagamenti" description="Incassi manuali e dal provider del sito. Nessun dato di carta viene memorizzato." />
       <div className="">
         <Card>
-          <div className="mb-4">
+          <Toolbar>
             <SearchInput label="Cerca per ordine, cliente o riferimento" value={q} onChange={setQ} />
-          </div>
-          <div className="mb-4 max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'succeeded', 'failed'].map((s): [string, string] => [s, engineLabels[s]])]} />
-          </div>
+          </Toolbar>
           <Paged query={payments}>{(rows) => <PaymentList rows={rows} />}</Paged>
         </Card>
       </div>
@@ -40,8 +38,8 @@ export function PaymentList({ rows }: { rows: Payment[] }) {
       <Table headers={['Data', 'Ordine', 'Cliente', 'Metodo', 'Stato', 'Importo', 'Rimborsato', '']}>
         {rows.map((p) => (
           <tr key={p.id}>
-            <td>{dateTime(p.created_at)}</td>
-            <td><Link className="text-cyan hover:underline" to={`/orders/${p.order_id}`}>{p.order_number}</Link></td>
+            <td className="whitespace-nowrap">{dateTime(p.created_at)}</td>
+            <td className="whitespace-nowrap"><Link className="text-cyan hover:underline" to={`/orders/${p.order_id}`}>{p.order_number}</Link></td>
             <td>{p.billing_name}</td>
             <td>{labels[p.method]}{p.provider_reference && ` · ${p.provider_reference}`}</td>
             <td><Badge tone={p.status === 'succeeded' ? 'success' : p.status === 'failed' ? 'danger' : 'neutral'}>{engineLabels[p.status]}</Badge></td>
@@ -113,6 +111,8 @@ export function OrderPayments({ order, paid }: { order: Order; paid: string }) {
   const [status, setStatus] = useState('succeeded');
   const [reference, setReference] = useState('');
   const paidInFull = Number(paid) >= Number(order.total);
+  // In cents, so that no rounding slips into the field; the server checks it anyway.
+  const due = ((Math.round(Number(order.total) * 100) - Math.round(Number(paid) * 100)) / 100).toFixed(2);
 
   return (
     <Card title="Pagamenti">
@@ -137,7 +137,10 @@ export function OrderPayments({ order, paid }: { order: Order; paid: string }) {
           <SelectInput label="Metodo" value={method} onChange={setMethod} options={['bank_transfer', 'card', 'cash', 'other'].map((m) => [m, labels[m]])} />
           <SelectInput label="Esito" value={status} onChange={setStatus} options={[['succeeded', 'Incassato'], ['pending', 'In attesa']]} />
           <TextInput label="Riferimento" maxLength={200} value={reference} onChange={setReference} />
-          <div><Button type="submit" disabled={send.isPending}>Registra pagamento</Button></div>
+          <div className="flex flex-wrap gap-3 sm:col-span-4">
+            <Button type="submit" disabled={send.isPending}>Registra pagamento</Button>
+            <Button variant="secondary" onClick={() => setAmount(due.replace('.', ','))}>Usa il residuo ({money(due, order.currency)})</Button>
+          </div>
           {send.error && <Alert>{describe(send.error)}</Alert>}
         </form>
       )}

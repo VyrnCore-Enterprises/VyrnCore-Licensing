@@ -40,6 +40,11 @@ export function SearchInput({ label, value, onChange }: { label: string; value: 
   );
 }
 
+/** Search and filters of a list, side by side while there is room. */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="mb-4 grid items-end gap-3 sm:grid-cols-[minmax(0,28rem)_16rem]">{children}</div>;
+}
+
 export function SelectInput({
   label,
   value,

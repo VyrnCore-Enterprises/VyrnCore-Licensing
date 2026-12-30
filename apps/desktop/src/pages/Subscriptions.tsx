@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
-import { type CustomerSummary, CURRENCIES, type Plan, billingLabel, labels, money } from '../api/commerce';
+import { type CustomerSummary, CURRENCIES, type Plan, billingLabel, money } from '../api/commerce';
 import { type Subscription, type SubscriptionDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, usePages, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
+import { Alert, Badge, OrderBadge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
 import { Loaded, RecordSelect, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 
@@ -144,7 +144,7 @@ function Manage({ subscription: s }: { subscription: Detail }) {
               <tr key={o.id}>
                 <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
                 <td>{date(o.created_at)}</td>
-                <td>{labels[o.status]}</td>
+                <td><OrderBadge status={o.status} /></td>
                 <td className="tabular-nums">{money(o.paid, s.currency)}</td>
                 <td className="tabular-nums">{money(o.total, s.currency)}</td>
               </tr>

@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Interfaccia
+- Ogni stato dell'ordine ha il suo colore.
+- Ricerca e filtro affiancati; numeri d'ordine e date non vanno più a capo.
+- Importi sempre con il separatore delle migliaia; date e ore senza secondi.
+- «Usa il residuo» compila l'importo quando si registra un pagamento.
+- Nelle pagine degli ordini non compaiono più due pulsanti per creare un ordine.
 ### Corretto
 - Un rinnovo pagato in parte non si può più incassare (né aprire sul sito) dopo la fine
   dell'abbonamento; un incasso già in arrivo non viene più registrato come «Rinnovo pagato».

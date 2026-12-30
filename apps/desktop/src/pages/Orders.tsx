@@ -3,8 +3,8 @@ import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Order, type OrderSummary, type Totals, labels, money, percent } from '../api/commerce';
 import { useGet, usePages, useSend } from '../api/hooks';
-import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
-import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
+import { Alert, OrderBadge, Button, Card, PageHeader, Table, Empty } from '../ds';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput, Toolbar } from '../ds/forms';
 import { OrderPayments } from './Payments';
 
 export function Orders() {
@@ -26,23 +26,21 @@ export function Orders() {
       />
       <div className="space-y-4">
         <Card>
-          <div className="mb-4">
+          <Toolbar>
             <SearchInput label="Cerca per numero o cliente" value={q} onChange={setQ} />
-          </div>
-          <div className="max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'confirmed', 'fulfilled', 'cancelled'].map((s): [string, string] => [s, labels[s]])]} />
-          </div>
-          <div className="mt-4">
+          </Toolbar>
+          <div>
             <Paged query={orders}>
               {(rows) => (
                 <>
                   <Table headers={['Numero', 'Data', 'Cliente', 'Stato', 'Totale']}>
                     {rows.map((o) => (
                       <tr key={o.id}>
-                        <td><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
+                        <td className="whitespace-nowrap"><Link className="text-cyan hover:underline" to={`/orders/${o.id}`}>{o.number}</Link></td>
                         <td>{new Date(o.created_at).toLocaleDateString('it-IT')}</td>
                         <td>{o.billing_name}</td>
-                        <td><Badge tone={o.status === 'cancelled' ? 'danger' : 'neutral'}>{labels[o.status]}</Badge></td>
+                        <td><OrderBadge status={o.status} /></td>
                         <td className="text-right tabular-nums">{money(o.total, o.currency)}</td>
                       </tr>
                     ))}
@@ -111,7 +109,7 @@ export function OrderDetail() {
           <div className="space-y-4">
             <Card>
               <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-                <Badge tone={o.status === 'cancelled' ? 'danger' : 'accent'}>{labels[o.status]}</Badge>
+                <OrderBadge status={o.status} />
                 <span className="text-muted">Pagamento: {labels[o.payment_method]}</span>
                 <Link className="text-cyan hover:underline" to={`/customers/${o.customer_id}`}>Scheda cliente</Link>
               </div>
