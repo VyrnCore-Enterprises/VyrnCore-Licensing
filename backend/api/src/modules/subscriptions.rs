@@ -74,6 +74,8 @@ pub struct SubscriptionDetail {
 pub struct Filter {
     customer_id: Option<Uuid>,
     status: Option<String>,
+    /// Text to look for.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -114,21 +116,27 @@ const COLUMNS: &str = "s.id, s.customer_id, c.name AS customer_name, s.product_i
     JOIN commerce.pricing_plans p ON p.id = s.plan_id
     LEFT JOIN commerce.pricing_plans pp ON pp.id = s.pending_plan_id";
 
-#[utoipa::path(get, path = "/admin/v1/subscriptions", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/subscriptions", params(Filter, validate::Paging),
     responses((status = 200, body = [Subscription])))]
 pub async fn list_subscriptions(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<Subscription>>> {
     auth.require(Permission::SubscriptionsRead)?;
     let rows = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {COLUMNS}
           WHERE ($1::uuid IS NULL OR s.customer_id = $1) AND ($2::text IS NULL OR s.status = $2)
-          ORDER BY s.current_period_end LIMIT 500"
+            AND ($3::text IS NULL OR strpos(lower(c.name), lower($3)) > 0
+                 OR strpos(lower(pr.name), lower($3)) > 0)
+          ORDER BY s.current_period_end, s.id LIMIT $4 OFFSET $5"
     )))
     .bind(filter.customer_id)
     .bind(filter.status.filter(|s| !s.is_empty()))
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

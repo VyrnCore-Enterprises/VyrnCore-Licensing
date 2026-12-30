@@ -152,12 +152,13 @@ pub async fn create_category(
 const COLUMNS: &str = "id, sku, name, description, category_id, product_type, status, available,
     product_version, documentation_url, website_visible, vat_rate, version";
 
-#[utoipa::path(get, path = "/admin/v1/products", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/products", params(Filter, validate::Paging),
     responses((status = 200, body = [Product])))]
 pub async fn list_products(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<Product>>> {
     auth.require(Permission::CatalogRead)?;
     let rows = sqlx::query_as(
@@ -168,10 +169,12 @@ pub async fn list_products(
                  OR strpos(lower(sku), lower($1)) > 0)
             AND ($2::text IS NULL OR status = $2)
           ORDER BY lower(name), id
-          LIMIT 500",
+          LIMIT $3 OFFSET $4",
     )
     .bind(filter.q.filter(|q| !q.is_empty()))
     .bind(filter.status.filter(|s| !s.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

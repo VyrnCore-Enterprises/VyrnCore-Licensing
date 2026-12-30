@@ -481,3 +481,49 @@ async fn dashboard_counts_confirmed_sales_only() {
     );
     shop.app.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lists_are_read_in_pages_and_searched() {
+    let shop = shop().await;
+    for key in ["page-000001", "page-000002", "page-000003"] {
+        shop.app.order(ROOT, key, &shop.cart(1)).await;
+    }
+    let numbers = async |query: &str| {
+        let (status, rows) = shop
+            .app
+            .get(ROOT, &format!("/admin/v1/orders?{query}"))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{rows}");
+        let rows = rows.as_array().unwrap();
+        rows.iter()
+            .map(|row| row["number"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+
+    let all = numbers("").await;
+    assert_eq!(all.len(), 3);
+    let mut paged = numbers("limit=2").await;
+    paged.extend(numbers("limit=2&offset=2").await);
+    assert_eq!(paged, all);
+    assert_eq!(
+        numbers(&format!("q={}", all[1].to_lowercase())).await,
+        [all[1].clone()]
+    );
+    assert_eq!(numbers("q=cliente").await, all);
+    assert!(numbers("q=nessuno").await.is_empty());
+
+    for list in [
+        "customers",
+        "products",
+        "payments",
+        "subscriptions",
+        "licenses",
+        "entitlements",
+        "contracts",
+    ] {
+        let path = format!("/admin/v1/{list}?q=x&limit=1&offset=1");
+        let (status, rows) = shop.app.get(ROOT, &path).await;
+        assert_eq!(status, StatusCode::OK, "{list}: {rows}");
+    }
+    shop.app.close().await;
+}

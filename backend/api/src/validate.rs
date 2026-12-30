@@ -4,6 +4,24 @@ use rust_decimal::Decimal;
 
 pub const CURRENCIES: [&str; 4] = ["EUR", "USD", "GBP", "CHF"];
 
+/// The slice of a list to return. Without parameters: the first 500 rows.
+#[derive(serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct Paging {
+    limit: Option<i64>,
+    offset: Option<i64>,
+}
+
+impl Paging {
+    pub fn limit(&self) -> i64 {
+        self.limit.unwrap_or(500).clamp(1, 500)
+    }
+
+    pub fn offset(&self) -> i64 {
+        self.offset.unwrap_or(0).max(0)
+    }
+}
+
 pub fn required<'a>(field: &str, value: &'a str, max_len: usize) -> ApiResult<&'a str> {
     let value = value.trim();
     if value.is_empty() || value.chars().count() > max_len {

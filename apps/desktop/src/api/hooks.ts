@@ -1,10 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../shell/Toasts';
 import { describe, useApp } from './client';
 
 export function useGet<T>(path: string, enabled = true) {
   const { api } = useApp();
   return useQuery({ queryKey: ['get', path], queryFn: () => api<T>('GET', path), enabled, staleTime: 0 });
+}
+
+const PAGE = 50;
+
+/** A list read a page at a time, so that no record is out of reach. */
+export function usePages<T>(path: string) {
+  const { api } = useApp();
+  const join = path.includes('?') ? '&' : '?';
+  return useInfiniteQuery({
+    queryKey: ['get', 'pages', path],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => api<T[]>('GET', `${path}${join}limit=${PAGE}&offset=${pageParam}`),
+    getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : null),
+    select: (data) => data.pages.flat(),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
 }
 
 /** A write; afterwards every read is refreshed, because totals and lists overlap. */

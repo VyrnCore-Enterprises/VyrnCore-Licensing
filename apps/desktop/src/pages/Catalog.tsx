@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Category, type Product, labels } from '../api/commerce';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
-import { Loaded, TextInput, SearchInput } from '../ds/forms';
+import { TextInput, SearchInput, Paged } from '../ds/forms';
 import { ProductForm, emptyProduct } from './ProductForm';
 
 export function Catalog() {
   const { can } = useApp();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
-  const products = useGet<Product[]>(`/products?q=${encodeURIComponent(q)}`);
+  const products = usePages<Product>(`/products?q=${encodeURIComponent(q)}`);
   const categories = useGet<Category[]>('/categories');
   const send = useSend<{ id: string }>();
   const navigate = useNavigate();
@@ -38,7 +38,7 @@ export function Catalog() {
         <Card title="Prodotti">
           <SearchInput label="Cerca per nome o SKU" value={q} onChange={setQ} />
           <div className="mt-4">
-            <Loaded query={products}>
+            <Paged query={products}>
               {(rows) => (
                 <>
                   <Table headers={['SKU', 'Nome', 'Tipo', 'Stato', 'Sito']}>
@@ -58,7 +58,7 @@ export function Catalog() {
                   {rows.length === 0 && <Empty>Nessun prodotto.</Empty>}
                 </>
               )}
-            </Loaded>
+            </Paged>
           </div>
         </Card>
         {writable && (

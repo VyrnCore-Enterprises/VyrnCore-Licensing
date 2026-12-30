@@ -30,6 +30,11 @@ function open(hash: string, permissions: string[], keys: (string | undefined)[] 
         return { status: 503, body: { code: 'identity_unavailable' } };
       }
       if (path === '/admin/v1/orders/quote') return { status: 200, body: totals };
+      if (path.startsWith('/admin/v1/customers?q=&limit=50')) {
+        // A full first page, then the one customer left over.
+        const rows = path.endsWith('offset=0') ? Array.from({ length: 50 }, (_, i) => ({ ...customer, id: `c${i}`, name: `Cliente ${i}` })) : [{ ...customer, id: 'c50', name: 'Ultimo' }];
+        return { status: 200, body: rows };
+      }
       if (path.startsWith('/admin/v1/customers')) return { status: 200, body: [customer] };
       if (path.startsWith('/admin/v1/plans')) return { status: 200, body: [plan] };
       return { status: 200, body: [] };
@@ -71,6 +76,14 @@ describe('commerce screens', () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('loads a long list a page at a time', async () => {
+    open('#/customers', ['customers.read']);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Carica altri' }));
+    expect(await screen.findByRole('link', { name: 'Ultimo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Carica altri' })).toBeNull();
   });
 
   it('hides modules and write controls the user may not use', async () => {

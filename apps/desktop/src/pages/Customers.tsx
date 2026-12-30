@@ -2,9 +2,9 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Customer, type CustomerSummary, type OrderSummary, labels, money } from '../api/commerce';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
-import { Loaded, SelectInput, TextInput, SearchInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, SearchInput, Paged } from '../ds/forms';
 import { CustomerRecords } from './CustomerRecords';
 import { WebsiteAccount } from './Integrations';
 
@@ -19,7 +19,7 @@ const emptyAddress = { kind: 'billing', line1: '', postal_code: '', city: '', pr
 export function Customers() {
   const { can } = useApp();
   const [q, setQ] = useState('');
-  const customers = useGet<CustomerSummary[]>(`/customers?q=${encodeURIComponent(q)}`);
+  const customers = usePages<CustomerSummary>(`/customers?q=${encodeURIComponent(q)}`);
   const send = useSend<{ id: string }>();
   const navigate = useNavigate();
 
@@ -41,7 +41,7 @@ export function Customers() {
         <Card title="Anagrafiche">
           <SearchInput label="Cerca per nome, email o P.IVA" value={q} onChange={setQ} />
           <div className="mt-4">
-            <Loaded query={customers}>
+            <Paged query={customers}>
               {(rows) => (
                 <>
                   <Table headers={['Nome', 'Tipo', 'Email', 'P.IVA', 'Stato']}>
@@ -58,7 +58,7 @@ export function Customers() {
                   {rows.length === 0 && <Empty>Nessun cliente.</Empty>}
                 </>
               )}
-            </Loaded>
+            </Paged>
           </div>
         </Card>
       </div>

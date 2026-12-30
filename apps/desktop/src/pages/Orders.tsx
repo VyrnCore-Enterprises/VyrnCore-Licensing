@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type Order, type OrderSummary, type Totals, labels, money, percent } from '../api/commerce';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 import { OrderPayments } from './Payments';
 
 export function Orders() {
   const { can } = useApp();
   const [status, setStatus] = useState('');
-  const orders = useGet<OrderSummary[]>(`/orders?status=${status}`);
+  const [q, setQ] = useState('');
+  const orders = usePages<OrderSummary>(`/orders?status=${status}&q=${encodeURIComponent(q)}`);
   return (
     <>
       <PageHeader
@@ -25,11 +26,14 @@ export function Orders() {
       />
       <div className="space-y-4">
         <Card>
+          <div className="mb-4">
+            <SearchInput label="Cerca per numero o cliente" value={q} onChange={setQ} />
+          </div>
           <div className="max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'confirmed', 'fulfilled', 'cancelled'].map((s): [string, string] => [s, labels[s]])]} />
           </div>
           <div className="mt-4">
-            <Loaded query={orders}>
+            <Paged query={orders}>
               {(rows) => (
                 <>
                   <Table headers={['Numero', 'Data', 'Cliente', 'Stato', 'Totale']}>
@@ -46,7 +50,7 @@ export function Orders() {
                   {rows.length === 0 && <Empty>Nessun ordine.</Empty>}
                 </>
               )}
-            </Loaded>
+            </Paged>
           </div>
         </Card>
       </div>

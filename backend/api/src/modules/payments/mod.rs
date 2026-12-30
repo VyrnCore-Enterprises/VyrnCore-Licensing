@@ -45,6 +45,8 @@ pub struct Filter {
     order_id: Option<Uuid>,
     customer_id: Option<Uuid>,
     status: Option<String>,
+    /// Order number, customer name or provider reference.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -86,12 +88,13 @@ fn money(value: Decimal) -> ApiResult<()> {
     Ok(())
 }
 
-#[utoipa::path(get, path = "/admin/v1/payments", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/payments", params(Filter, validate::Paging),
     responses((status = 200, body = [Payment])))]
 pub async fn list_payments(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<Payment>>> {
     auth.require(Permission::PaymentsRead)?;
     let rows = sqlx::query_as(
@@ -103,11 +106,17 @@ pub async fn list_payments(
            FROM commerce.payments p JOIN commerce.orders o ON o.id = p.order_id
           WHERE ($1::uuid IS NULL OR p.order_id = $1) AND ($2::uuid IS NULL OR o.customer_id = $2)
             AND ($3::text IS NULL OR p.status = $3)
-          ORDER BY p.created_at DESC LIMIT 500",
+            AND ($4::text IS NULL OR strpos(lower(o.number), lower($4)) > 0
+                 OR strpos(lower(o.billing_name), lower($4)) > 0
+                 OR strpos(lower(p.provider_reference), lower($4)) > 0)
+          ORDER BY p.created_at DESC, p.id LIMIT $5 OFFSET $6",
     )
     .bind(filter.order_id)
     .bind(filter.customer_id)
     .bind(filter.status.filter(|s| !s.is_empty()))
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

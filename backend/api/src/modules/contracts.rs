@@ -70,6 +70,8 @@ pub struct ContractDetail {
 #[derive(Deserialize, IntoParams)]
 pub struct Filter {
     customer_id: Option<Uuid>,
+    /// Text to look for.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -146,19 +148,26 @@ async fn add_revision(
     Ok(())
 }
 
-#[utoipa::path(get, path = "/admin/v1/contracts", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/contracts", params(Filter, validate::Paging),
     responses((status = 200, body = [Contract])))]
 pub async fn list_contracts(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<Contract>>> {
     auth.require(Permission::ContractsRead)?;
     let rows = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} WHERE $1::uuid IS NULL OR k.customer_id = $1
-          ORDER BY k.created_at DESC LIMIT 500"
+        "SELECT {COLUMNS} WHERE ($1::uuid IS NULL OR k.customer_id = $1)
+            AND ($2::text IS NULL OR strpos(lower(c.name), lower($2)) > 0
+                 OR strpos(lower(k.title), lower($2)) > 0
+                 OR strpos(lower(k.number), lower($2)) > 0)
+          ORDER BY k.created_at DESC, k.id LIMIT $3 OFFSET $4"
     )))
     .bind(filter.customer_id)
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

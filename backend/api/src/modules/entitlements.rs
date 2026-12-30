@@ -59,6 +59,8 @@ pub struct Assignment {
 pub struct Filter {
     customer_id: Option<Uuid>,
     product_id: Option<Uuid>,
+    /// Customer, product or feature.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -216,12 +218,13 @@ pub async fn set_feature_active(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[utoipa::path(get, path = "/admin/v1/entitlements", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/entitlements", params(Filter, validate::Paging),
     responses((status = 200, body = [Assignment])))]
 pub async fn list_assignments(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<Assignment>>> {
     auth.require(Permission::LicensesRead)?;
     let rows = sqlx::query_as(
@@ -232,10 +235,16 @@ pub async fn list_assignments(
            JOIN commerce.customers c ON c.id = a.customer_id
            JOIN commerce.products p ON p.id = a.product_id
           WHERE ($1::uuid IS NULL OR a.customer_id = $1) AND ($2::uuid IS NULL OR a.product_id = $2)
-          ORDER BY a.valid_from DESC, a.feature_key LIMIT 500",
+            AND ($3::text IS NULL OR strpos(lower(c.name), lower($3)) > 0
+                 OR strpos(lower(p.name), lower($3)) > 0
+                 OR strpos(lower(a.feature_key), lower($3)) > 0)
+          ORDER BY a.valid_from DESC, a.feature_key, a.id LIMIT $4 OFFSET $5",
     )
     .bind(filter.customer_id)
     .bind(filter.product_id)
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

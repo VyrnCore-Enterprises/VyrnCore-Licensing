@@ -71,8 +71,7 @@ Dipendenze (OSV, 2026-12-29): `npm audit` pulito; per Rust due avvisi: `crypto-b
 (temporizzazione; solo dal provider di sviluppo, accettato in `.cargo/audit.toml`) e
 `chrono` dichiarato non mantenuto (da seguire). La CI esegue `cargo audit`.
 
-Rischi aperti: nessuna revisione indipendente né penetration test; rotazione della chiave
-di cifratura assente; audit senza copia esterna; allegati senza antivirus; limite di
+Rischi aperti: nessuna revisione indipendente né penetration test; audit senza copia esterna; allegati senza antivirus; limite di
 richieste in memoria (non condiviso tra più istanze).
 
 ## Desktop 0.2.0

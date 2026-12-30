@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type CustomerSummary, CURRENCIES, DECIMAL_PATTERN, type Product, decimalInput, money } from '../api/commerce';
 import { type Contract, type ContractDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 import { Attachments } from './Attachments';
 
 const state = (c: Contract) =>
@@ -32,7 +32,8 @@ export function ContractTable({ rows }: { rows: Contract[] }) {
 
 export function Contracts() {
   const { can } = useApp();
-  const contracts = useGet<Contract[]>('/contracts');
+  const [q, setQ] = useState('');
+  const contracts = usePages<Contract>(`/contracts?q=${encodeURIComponent(q)}`);
   const send = useSend<{ id: string }>();
   const navigate = useNavigate();
   return (
@@ -50,7 +51,10 @@ export function Contracts() {
           </CreatePanel>
         )}
         <Card>
-          <Loaded query={contracts}>{(rows) => <ContractTable rows={rows} />}</Loaded>
+          <div className="mb-4">
+            <SearchInput label="Cerca per numero, titolo o cliente" value={q} onChange={setQ} />
+          </div>
+          <Paged query={contracts}>{(rows) => <ContractTable rows={rows} />}</Paged>
         </Card>
       </div>
     </>

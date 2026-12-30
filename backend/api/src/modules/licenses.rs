@@ -93,6 +93,8 @@ pub struct LicenseDetail {
 #[derive(Deserialize, IntoParams)]
 pub struct Filter {
     customer_id: Option<Uuid>,
+    /// Text to look for.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -122,19 +124,26 @@ const COLUMNS: &str = "l.id, l.customer_id, c.name AS customer_name, p.name AS p
     JOIN commerce.customers c ON c.id = l.customer_id
     JOIN commerce.products p ON p.id = l.product_id";
 
-#[utoipa::path(get, path = "/admin/v1/licenses", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/licenses", params(Filter, validate::Paging),
     responses((status = 200, body = [License])))]
 pub async fn list_licenses(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<License>>> {
     auth.require(Permission::LicensesRead)?;
     let rows = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} WHERE $1::uuid IS NULL OR l.customer_id = $1
-          ORDER BY l.created_at DESC LIMIT 500"
+        "SELECT {COLUMNS} WHERE ($1::uuid IS NULL OR l.customer_id = $1)
+            AND ($2::text IS NULL OR strpos(lower(c.name), lower($2)) > 0
+                 OR strpos(lower(p.name), lower($2)) > 0
+                 OR strpos(lower(l.key_hint), lower($2)) > 0)
+          ORDER BY l.created_at DESC, l.id LIMIT $3 OFFSET $4"
     )))
     .bind(filter.customer_id)
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

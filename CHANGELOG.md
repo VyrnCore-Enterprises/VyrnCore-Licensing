@@ -6,6 +6,8 @@
 - La release può includere l'indirizzo del server (variabili del repository).
 
 ### Uso quotidiano e sicurezza
+- Gli elenchi non si fermano più a 500 righe: si leggono a pagine («Carica altri») e
+  ordini, pagamenti, abbonamenti, licenze, diritti e contratti hanno la ricerca.
 - Sessione scaduta: si torna alla schermata di accesso, con il motivo.
 - Ctrl+K cerca anche clienti e prodotti.
 - «Avvia con Windows» nel menu dell'area di notifica: parte senza aprire la finestra.

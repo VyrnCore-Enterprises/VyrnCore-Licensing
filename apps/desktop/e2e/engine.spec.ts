@@ -67,7 +67,7 @@ test('a paid subscription order activates a licence that can be revoked', async 
 
   await page.getByRole('link', { name: 'Contratti' }).click();
   await page.locator('summary', { hasText: 'Nuovo contratto' }).click();
-  await page.getByLabel('Titolo').fill('Assistenza annuale');
+  await page.getByLabel('Titolo', { exact: true }).fill('Assistenza annuale');
   await page.getByLabel('Cliente', { exact: true }).selectOption({ label: 'Abbonato di prova' });
   await page.getByLabel('Data di inizio').fill('2030-01-01');
   await page.getByRole('button', { name: 'Crea contratto' }).click();

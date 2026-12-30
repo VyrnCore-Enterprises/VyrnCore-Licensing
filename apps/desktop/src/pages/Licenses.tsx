@@ -3,10 +3,10 @@ import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import type { CustomerSummary, Product } from '../api/commerce';
 import { type Entitlement, type License, type LicenseDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 
 const tone = (status: string) => (status === 'active' ? 'success' : status === 'revoked' ? 'danger' : 'neutral');
 
@@ -58,18 +58,26 @@ export function EntitlementTable({ rows, showCustomer = true }: { rows: Entitlem
 
 export function Licenses() {
   const { can } = useApp();
-  const licenses = useGet<License[]>('/licenses');
-  const entitlements = useGet<Entitlement[]>('/entitlements');
+  const [q, setQ] = useState('');
+  const licenses = usePages<License>(`/licenses?q=${encodeURIComponent(q)}`);
+  const [who, setWho] = useState('');
+  const entitlements = usePages<Entitlement>(`/entitlements?q=${encodeURIComponent(who)}`);
   return (
     <>
       <PageHeader title="Licenze" description="La validità è decisa dal server. Le funzionalità di un prodotto si definiscono nella sua scheda." />
       <div className="space-y-4">
         <Card title="Licenze">
-          <Loaded query={licenses}>{(rows) => <LicenseTable rows={rows} />}</Loaded>
+          <div className="mb-4">
+            <SearchInput label="Cerca per cliente, prodotto o ultime cifre della chiave" value={q} onChange={setQ} />
+          </div>
+          <Paged query={licenses}>{(rows) => <LicenseTable rows={rows} />}</Paged>
         </Card>
         {can('licenses.write') && can('customers.read') && can('catalog.read') && <Issue />}
         <Card title="Diritti di utilizzo (entitlement)">
-          <Loaded query={entitlements}>{(rows) => <EntitlementTable rows={rows} />}</Loaded>
+          <div className="mb-4">
+            <SearchInput label="Cerca per cliente, prodotto o funzionalità" value={who} onChange={setWho} />
+          </div>
+          <Paged query={entitlements}>{(rows) => <EntitlementTable rows={rows} />}</Paged>
         </Card>
       </div>
     </>

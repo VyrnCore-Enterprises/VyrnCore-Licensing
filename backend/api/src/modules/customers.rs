@@ -122,12 +122,13 @@ fn check(input: &CustomerInput) -> ApiResult<()> {
     Ok(())
 }
 
-#[utoipa::path(get, path = "/admin/v1/customers", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/customers", params(Filter, validate::Paging),
     responses((status = 200, body = [CustomerSummary])))]
 pub async fn list_customers(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<CustomerSummary>>> {
     auth.require(Permission::CustomersRead)?;
     let rows = sqlx::query_as(
@@ -135,9 +136,11 @@ pub async fn list_customers(
           WHERE $1::text IS NULL OR strpos(lower(name), lower($1)) > 0
              OR strpos(lower(email), lower($1)) > 0 OR strpos(vat_number, $1) > 0
           ORDER BY lower(name), id
-          LIMIT 500",
+          LIMIT $2 OFFSET $3",
     )
     .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

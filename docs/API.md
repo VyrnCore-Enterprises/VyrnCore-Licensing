@@ -18,6 +18,10 @@ Autenticazione: `Authorization: Bearer <access token OIDC>`.
 | PUT /admin/v1/settings | settings.write | richiede la `version` letta |
 | GET /admin/v1/audit-logs?before=&limit= | audit.read | dal più recente, max 200 |
 
+## Elenchi a pagine
+Prodotti, clienti, ordini, pagamenti, abbonamenti, licenze, entitlement e contratti
+accettano `q` (testo da cercare), `limit` (1–500, predefinito 500) e `offset`.
+
 ## Fase 2
 Tutti sotto `/admin/v1`. Gli importi sono stringhe decimali.
 

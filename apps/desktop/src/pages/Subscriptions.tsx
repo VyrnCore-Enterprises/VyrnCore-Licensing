@@ -3,10 +3,10 @@ import { Link, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { type CustomerSummary, CURRENCIES, type Plan, billingLabel, labels, money } from '../api/commerce';
 import { type Subscription, type SubscriptionDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty, CreatePanel } from '../ds';
 import { ConfirmButton } from '../ds/actions';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 
 const tone = (status: string) =>
   status === 'active' || status === 'trialing' ? 'success' : status === 'past_due' ? 'danger' : 'neutral';
@@ -31,14 +31,18 @@ export function SubscriptionTable({ rows }: { rows: Subscription[] }) {
 
 export function Subscriptions() {
   const { can } = useApp();
-  const subscriptions = useGet<Subscription[]>('/subscriptions');
+  const [q, setQ] = useState('');
+  const subscriptions = usePages<Subscription>(`/subscriptions?q=${encodeURIComponent(q)}`);
   const run = useSend<{ renewal_orders: number; past_due: number; expired: number }>();
   return (
     <>
       <PageHeader title="Abbonamenti" description="Un abbonamento nasce da un ordine pagato di un piano ricorrente, o da una prova gratuita." />
       <div className="space-y-4">
         <Card>
-          <Loaded query={subscriptions}>{(rows) => <SubscriptionTable rows={rows} />}</Loaded>
+          <div className="mb-4">
+            <SearchInput label="Cerca per cliente o prodotto" value={q} onChange={setQ} />
+          </div>
+          <Paged query={subscriptions}>{(rows) => <SubscriptionTable rows={rows} />}</Paged>
         </Card>
         {can('subscriptions.write') && (
           <>

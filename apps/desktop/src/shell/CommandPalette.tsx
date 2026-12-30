@@ -17,7 +17,7 @@ function useRecords(text: string): Result[] {
   const { api, can } = useApp();
   const find = <T,>(key: string, permission: string) => ({
     queryKey: ['search', key, text],
-    queryFn: () => api<T[]>('GET', `/${key}?q=${encodeURIComponent(text)}`),
+    queryFn: () => api<T[]>('GET', `/${key}?q=${encodeURIComponent(text)}&limit=5`),
     enabled: text.length >= 2 && can(permission),
   });
   const customers = useQuery(find<{ id: string; name: string; email: string }>('customers', 'customers.read'));

@@ -109,6 +109,8 @@ pub struct OrderDetail {
 pub struct Filter {
     customer_id: Option<Uuid>,
     status: Option<String>,
+    /// Text to look for.
+    q: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -374,12 +376,13 @@ pub async fn create_order(
     ))
 }
 
-#[utoipa::path(get, path = "/admin/v1/orders", params(Filter),
+#[utoipa::path(get, path = "/admin/v1/orders", params(Filter, validate::Paging),
     responses((status = 200, body = [OrderSummary])))]
 pub async fn list_orders(
     auth: Auth,
     State(state): State<AppState>,
     Query(filter): Query<Filter>,
+    Query(page): Query<validate::Paging>,
 ) -> ApiResult<Json<Vec<OrderSummary>>> {
     auth.require(Permission::OrdersRead)?;
     let rows = sqlx::query_as(
@@ -387,11 +390,16 @@ pub async fn list_orders(
                 created_at
            FROM commerce.orders
           WHERE ($1::uuid IS NULL OR customer_id = $1) AND ($2::text IS NULL OR status = $2)
+            AND ($3::text IS NULL OR strpos(lower(number), lower($3)) > 0
+                 OR strpos(lower(billing_name), lower($3)) > 0)
           ORDER BY created_at DESC, number DESC
-          LIMIT 500",
+          LIMIT $4 OFFSET $5",
     )
     .bind(filter.customer_id)
     .bind(filter.status.filter(|s| !s.is_empty()))
+    .bind(filter.q.filter(|q| !q.is_empty()))
+    .bind(page.limit())
+    .bind(page.offset())
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))

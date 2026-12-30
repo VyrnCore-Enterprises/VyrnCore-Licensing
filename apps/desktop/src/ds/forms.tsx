@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { describe } from '../api/client';
-import { Alert, Field, inputClass } from '.';
+import { Alert, Button, Field, inputClass } from '.';
 
 export function TextInput({
   label,
@@ -64,6 +64,26 @@ export function SelectInput({
         </select>
       )}
     </Field>
+  );
+}
+
+/** A list read in pages: what has arrived so far, and a button for the rest. */
+export function Paged<T>({
+  query,
+  children,
+}: {
+  query: { data: T[] | undefined; error: unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
+  children: (rows: T[]) => ReactNode;
+}) {
+  return (
+    <>
+      <Loaded query={query}>{children}</Loaded>
+      {query.hasNextPage && (
+        <Button variant="secondary" className="mt-4" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
+          Carica altri
+        </Button>
+      )}
+    </>
   );
 }
 

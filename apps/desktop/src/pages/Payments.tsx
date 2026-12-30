@@ -3,23 +3,27 @@ import { Link } from 'react-router';
 import { describe, useApp } from '../api/client';
 import { DECIMAL_PATTERN, type Order, decimalInput, labels, money } from '../api/commerce';
 import { type Payment, dateTime, engineLabels } from '../api/engine';
-import { useGet, useSend } from '../api/hooks';
+import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, PageHeader, Table, Empty } from '../ds';
 import { useAttemptKey } from '../ds/actions';
-import { Loaded, SelectInput, TextInput } from '../ds/forms';
+import { Loaded, SelectInput, TextInput, Paged, SearchInput } from '../ds/forms';
 
 export function Payments() {
   const [status, setStatus] = useState('');
-  const payments = useGet<Payment[]>(`/payments?status=${status}`);
+  const [q, setQ] = useState('');
+  const payments = usePages<Payment>(`/payments?status=${status}&q=${encodeURIComponent(q)}`);
   return (
     <>
       <PageHeader title="Pagamenti" description="Incassi manuali e dal provider del sito. Nessun dato di carta viene memorizzato." />
       <div className="">
         <Card>
+          <div className="mb-4">
+            <SearchInput label="Cerca per ordine, cliente o riferimento" value={q} onChange={setQ} />
+          </div>
           <div className="mb-4 max-w-xs">
             <SelectInput label="Filtra per stato" value={status} onChange={setStatus} options={[['', 'Tutti'], ...['pending', 'succeeded', 'failed'].map((s): [string, string] => [s, engineLabels[s]])]} />
           </div>
-          <Loaded query={payments}>{(rows) => <PaymentList rows={rows} />}</Loaded>
+          <Paged query={payments}>{(rows) => <PaymentList rows={rows} />}</Paged>
         </Card>
       </div>
     </>
