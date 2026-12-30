@@ -92,7 +92,7 @@ export const engineLabels: Record<string, string> = {
   cancelled: 'Cancellato', expired: 'Scaduto', revoked: 'Revocata', pending: 'In attesa',
   succeeded: 'Riuscito', failed: 'Fallito', draft: 'Bozza', terminated: 'Chiuso',
   order: 'Ordine', subscription: 'Abbonamento', manual: 'Manuale',
-  activated: 'Attivazione', trial_started: 'Prova avviata', renewed: 'Rinnovo pagato',
+  activated: 'Attivazione', trial_started: 'Prova avviata', renewed: 'Rinnovo pagato', paid_after_end: 'Incasso dopo la chiusura, da rimborsare',
   renewal_on: 'Rinnovo automatico attivato', renewal_off: 'Rinnovo automatico disattivato',
   cancel_scheduled: 'Cancellazione a fine periodo', resumed: 'Riattivato',
   plan_change_scheduled: 'Cambio piano programmato', issued: 'Emessa', key_generated: 'Chiave generata',

@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Corretto
+- Un rinnovo pagato in parte non si può più incassare (né aprire sul sito) dopo la fine
+  dell'abbonamento; un incasso già in arrivo non viene più registrato come «Rinnovo pagato».
+
 ### Server
 - Deploy su un solo server con PostgreSQL (TLS) e Keycloak: `infrastructure/deploy/vps/`.
 - La release può includere l'indirizzo del server (variabili del repository).
