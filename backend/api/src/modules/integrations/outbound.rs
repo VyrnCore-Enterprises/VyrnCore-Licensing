@@ -5,7 +5,7 @@ use commerce_platform::secrets::FieldCipher;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
-    net::{IpAddr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     time::Duration,
 };
 use url::{Host, Url};
@@ -14,15 +14,31 @@ use uuid::Uuid;
 /// About a day of retries with the backoff below.
 const MAX_ATTEMPTS: i32 = 12;
 
+/// Whether the address is not a public one: our own network, or nothing reachable.
 fn private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
-            ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified()
+            let [a, b, ..] = ip.octets();
+            ip.is_private()
+                || ip.is_loopback()
+                || ip.is_link_local()
+                // "This network", carrier-grade NAT, multicast, reserved and broadcast.
+                || a == 0
+                || (a == 100 && (64..128).contains(&b))
+                || a >= 224
         }
         IpAddr::V6(ip) => {
+            // NAT64 and 6to4 addresses lead to the IPv4 address inside them.
+            let s = ip.segments();
+            let embedded = |high: u16, low: u16| {
+                private(Ipv4Addr::from((u32::from(high) << 16) | u32::from(low)).into())
+            };
             ip.to_ipv4_mapped().is_some_and(|v4| private(v4.into()))
+                || (s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] && embedded(s[6], s[7]))
+                || (s[0] == 0x2002 && embedded(s[1], s[2]))
                 || ip.is_loopback()
                 || ip.is_unspecified()
+                || ip.is_multicast()
                 || ip.is_unique_local()
                 || ip.is_unicast_link_local()
         }
@@ -180,6 +196,13 @@ mod tests {
             "https://169.254.169.254",
             "https://[::1]",
             "https://[::ffff:192.168.0.1]",
+            "https://100.100.100.200",
+            "https://0.1.2.3",
+            "https://255.255.255.255",
+            "https://224.0.0.1",
+            "https://[64:ff9b::a00:1]",
+            "https://[2002:a00:1::]",
+            "https://[ff02::1]",
             "https://user:pw@example.com",
             "ftp://example.com",
         ] {

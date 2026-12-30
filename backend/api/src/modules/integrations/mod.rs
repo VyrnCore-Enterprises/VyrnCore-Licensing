@@ -284,17 +284,21 @@ pub async fn retry_delivery(
     Path(id): Path<Uuid>,
 ) -> ApiResult<StatusCode> {
     auth.require(Permission::SettingsWrite)?;
+    let mut tx = state.pool.begin().await?;
     let changed = sqlx::query(
         "UPDATE commerce.webhook_deliveries SET next_attempt_at = now(), attempts = 0
           WHERE id = $1 AND delivered_at IS NULL",
     )
     .bind(id)
-    .execute(&state.pool)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
     if changed == 0 {
         return Err(ApiError::not_found());
     }
+    auth.audit(&mut tx, "webhook.retry", "webhook_delivery", id, None, None)
+        .await?;
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
