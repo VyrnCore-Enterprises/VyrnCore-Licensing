@@ -770,3 +770,31 @@ async fn a_full_refund_releases_the_coupon() {
     assert_eq!(status, StatusCode::CREATED, "{body}");
     shop.app.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_contract_ending_at_month_end_stays_at_month_end() {
+    let shop = shop().await;
+    let app = &shop.app;
+    for (ends_on, expected) in [
+        ("2031-01-31", ["2031-02-28", "2031-03-31", "2031-04-30"]),
+        ("2032-01-31", ["2032-02-29", "2032-03-31", "2032-04-30"]),
+        ("2031-01-15", ["2031-02-15", "2031-03-15", "2031-04-15"]),
+    ] {
+        let id = app
+            .created(
+                "/admin/v1/contracts",
+                json!({
+                    "customer_id": shop.customer, "title": "Canone", "starts_on": "2030-01-01",
+                    "ends_on": ends_on, "value": "10", "currency": "EUR", "status": "active",
+                    "auto_renew": false, "renewal_months": 1,
+                }),
+            )
+            .await;
+        let path = format!("/admin/v1/contracts/{id}");
+        for end in expected {
+            app.ok(Method::POST, &format!("{path}/renew"), json!({}))
+                .await;
+            assert_eq!(app.read(&path).await["ends_on"], end, "from {ends_on}");
+        }
+    }
+}

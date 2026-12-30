@@ -6,6 +6,7 @@
   dell'abbonamento; un incasso già in arrivo non viene più registrato come «Rinnovo pagato».
 - Il rimborso totale che annulla un ordine libera il coupon, come l'annullamento manuale.
 - Il rinvio manuale di un webhook viene registrato nell'audit.
+- Un contratto che scade l'ultimo giorno del mese resta a fine mese anche dopo il rinnovo.
 
 ### Sicurezza
 - I webhook in uscita rifiutano anche gli indirizzi CGNAT, multicast, riservati e IPv4
