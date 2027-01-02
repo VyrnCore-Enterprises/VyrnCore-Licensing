@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { describe, useApp } from '../api/client';
-import { CURRENCIES, DECIMAL_PATTERN, decimalInput, money } from '../api/commerce';
+import { CURRENCIES, DECIMAL_PATTERN, decimalInput, money, trimZeros } from '../api/commerce';
 import { type Contract, type ContractDetail as Detail, date, dateTime, engineLabels } from '../api/engine';
 import { useGet, usePages, useSend } from '../api/hooks';
 import { Alert, Badge, Button, Card, Field, PageHeader, Table, inputClass, Empty, CreatePanel } from '../ds';
@@ -74,7 +74,7 @@ function ContractForm({
   const [form, setForm] = useState({
     customer_id: initial?.customer_id ?? '', product_id: initial?.product_id ?? '',
     title: initial?.title ?? '', terms: initial?.terms ?? '', starts_on: initial?.starts_on ?? '',
-    ends_on: initial?.ends_on ?? '', value: initial?.value ?? '', currency: initial?.currency ?? 'EUR',
+    ends_on: initial?.ends_on ?? '', value: trimZeros(initial?.value ?? ''), currency: initial?.currency ?? 'EUR',
     status: initial?.status ?? 'draft', auto_renew: initial?.auto_renew ?? false,
     renewal_months: String(initial?.renewal_months ?? 12), note: '',
   });

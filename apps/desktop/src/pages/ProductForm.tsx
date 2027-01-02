@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { describe } from '../api/client';
-import { type Category, DECIMAL_PATTERN, type Product, decimalInput, labels } from '../api/commerce';
+import { type Category, DECIMAL_PATTERN, type Product, decimalInput, labels, trimZeros } from '../api/commerce';
 import { Alert, Button, Field, inputClass } from '../ds';
 import { SelectInput, TextInput } from '../ds/forms';
 
@@ -30,7 +30,7 @@ export function ProductForm({
   readOnly?: boolean;
   onSubmit: (body: ProductBody) => void;
 }) {
-  const [form, setForm] = useState(initial);
+  const [form, setForm] = useState({ ...initial, vat_rate: initial.vat_rate ? trimZeros(initial.vat_rate) : initial.vat_rate });
   const set = <K extends keyof ProductBody>(key: K) => (value: ProductBody[K]) => setForm({ ...form, [key]: value });
   const editing = initial.version !== undefined;
 

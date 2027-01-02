@@ -144,13 +144,15 @@ export function Table({ headers, numeric = [], children }: {
   numeric?: string[];
   children: ReactNode;
 }) {
+  // An unnamed last column holds the row's actions: it stays in view when the table scrolls.
+  const actions = headers.at(-1) === '' ? '[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-surface' : '';
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm [&_tbody_tr:hover]:bg-raised/60 [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5">
+      <table className={`w-full text-left text-sm [&_tbody_tr:hover]:bg-raised/60 [&_td]:border-t [&_td]:border-line [&_td]:px-2 [&_td]:py-2.5 lg:[&_td]:px-3 ${actions}`}>
         <thead className="text-[13px] text-muted">
           <tr>
             {headers.map((h) => (
-              <th key={h} scope="col" className={`px-3 pb-2 font-medium ${numeric.includes(h) ? 'text-right' : ''}`}>
+              <th key={h} scope="col" className={`px-2 pb-2 font-medium lg:px-3 ${numeric.includes(h) ? 'text-right' : ''}`}>
                 {h}
               </th>
             ))}
