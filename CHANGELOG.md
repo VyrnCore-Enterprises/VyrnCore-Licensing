@@ -19,6 +19,9 @@
 - Il rimborso totale che annulla un ordine libera il coupon, come l'annullamento manuale.
 - Il rinvio manuale di un webhook viene registrato nell'audit.
 - Un contratto che scade l'ultimo giorno del mese resta a fine mese anche dopo il rinnovo.
+- Con i pagamenti differiti (es. addebito SEPA) il sito non apre più una seconda pagina di
+  pagamento mentre il primo è in elaborazione: `409 payment_processing` (migrazione 0006).
+- La pagina dell'abbonamento toglie i rimborsi dall'importo incassato.
 
 ### Sicurezza
 - I webhook in uscita rifiutano anche gli indirizzi CGNAT, multicast, riservati e IPv4

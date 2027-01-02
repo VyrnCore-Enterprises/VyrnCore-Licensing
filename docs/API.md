@@ -98,7 +98,8 @@ alla data di accredito, con i rimborsi in negativo.
 ## Errori
 `{ "code": "...", "message": "..." }` — 401 `unauthorized`; 403 `permission_denied`,
 `mfa_required`, `identity_not_provisioned`, `self_modification`; 404; 409
-`already_exists`, `stale_version`, `last_super_admin`, `subscription_ended`; 422 `validation_failed`;
+`already_exists`, `stale_version`, `last_super_admin`, `subscription_ended`,
+`payment_processing`; 422 `validation_failed`;
 429 `rate_limited`. Limite corpo 64 KiB, timeout 15 s. Gli errori di formato rilevati
 da Axum (JSON non valido) hanno corpo testuale.
 

@@ -1,6 +1,8 @@
 //! Stripe hosted Checkout. Card data is typed on Stripe's page and never reaches us.
 use super::signature;
-use crate::modules::payments::provider::{InvalidNotification, PaymentProvider, ProviderEvent};
+use crate::modules::payments::provider::{
+    EventOutcome, InvalidNotification, PaymentProvider, ProviderEvent,
+};
 use chrono::{DateTime, Utc};
 use commerce_platform::config::StripeConfig;
 use rust_decimal::Decimal;
@@ -109,17 +111,22 @@ impl Stripe {
 /// What a verified notification means for us; `None` for events we do not use.
 pub fn parse(event: &Value) -> Option<ProviderEvent> {
     let object = &event["data"]["object"];
-    let succeeded = match event["type"].as_str()? {
+    let outcome = match event["type"].as_str()? {
+        "checkout.session.completed" if object["payment_status"] == "paid" => EventOutcome::Paid,
         // With delayed methods the session completes before the money arrives.
-        "checkout.session.completed" if object["payment_status"] == "paid" => true,
-        "checkout.session.async_payment_succeeded" => true,
-        "checkout.session.async_payment_failed" | "checkout.session.expired" => false,
+        "checkout.session.completed" if object["payment_status"] == "unpaid" => {
+            EventOutcome::Processing
+        }
+        "checkout.session.async_payment_succeeded" => EventOutcome::Paid,
+        "checkout.session.async_payment_failed" | "checkout.session.expired" => {
+            EventOutcome::Failed
+        }
         _ => return None,
     };
     Some(ProviderEvent {
         event_id: event["id"].as_str()?.into(),
         reference: object["id"].as_str()?.into(),
-        succeeded,
+        outcome,
         amount: Decimal::new(object["amount_total"].as_i64()?, 2),
         currency: object["currency"].as_str()?.to_ascii_uppercase(),
     })
@@ -159,10 +166,13 @@ mod tests {
         let mut event = json!({ "id": "evt_1", "type": "checkout.session.completed", "data": {
             "object": { "id": "cs_1", "payment_status": "unpaid", "amount_total": 2439,
                         "currency": "eur" } } });
-        assert!(parse(&event).is_none());
+        assert_eq!(parse(&event).unwrap().outcome, EventOutcome::Processing);
         event["data"]["object"]["payment_status"] = json!("paid");
         let parsed = parse(&event).unwrap();
         assert_eq!(parsed.amount, "24.39".parse().unwrap());
-        assert_eq!((parsed.succeeded, parsed.currency.as_str()), (true, "EUR"));
+        assert_eq!(
+            (parsed.outcome, parsed.currency.as_str()),
+            (EventOutcome::Paid, "EUR")
+        );
     }
 }

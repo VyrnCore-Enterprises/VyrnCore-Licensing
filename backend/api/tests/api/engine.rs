@@ -1,7 +1,10 @@
 //! Phase 3 acceptance tests: payments, subscriptions, licences, entitlements, contracts.
 use super::commerce::{Shop, shop};
 use super::*;
-use commerce_api::modules::payments::{Applied, apply_event, provider::ProviderEvent};
+use commerce_api::modules::payments::{
+    Applied, apply_event,
+    provider::{EventOutcome, ProviderEvent},
+};
 
 impl TestApp {
     async fn keyed(&self, path: &str, key: &str, body: Value) -> (StatusCode, Value) {
@@ -506,7 +509,7 @@ async fn a_provider_notification_counts_once_and_only_if_it_matches() {
     let mut event = ProviderEvent {
         event_id: "evt_1".into(),
         reference: "ch_1".into(),
-        succeeded: true,
+        outcome: EventOutcome::Paid,
         amount: "1".parse().unwrap(),
         currency: "EUR".into(),
     };
@@ -797,4 +800,33 @@ async fn a_contract_ending_at_month_end_stays_at_month_end() {
             assert_eq!(app.read(&path).await["ends_on"], end, "from {ends_on}");
         }
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_subscription_page_counts_refunds_in_what_was_collected() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let monthly = shop.recurring_plan("Mensile", "month", 0, "10").await;
+    let (order, total) = shop.new_order(&monthly, "netpaid-order-1").await;
+    let (_, payment) = app.pay(&order, &total, "netpaid-pay-01", "succeeded").await;
+    let (status, body) = app
+        .keyed(
+            &format!(
+                "/admin/v1/payments/{}/refunds",
+                payment["id"].as_str().unwrap()
+            ),
+            "netpaid-ref-01",
+            json!({ "amount": "2.20", "reason": "sconto" }),
+        )
+        .await;
+    assert!(status.is_success(), "{body}");
+    let subscription = app.read("/admin/v1/subscriptions").await[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let detail = app
+        .read(&format!("/admin/v1/subscriptions/{subscription}"))
+        .await;
+    assert_eq!(detail["orders"][0]["paid"], "10.0000", "{detail}");
+    shop.app.close().await;
 }

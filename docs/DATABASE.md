@@ -45,3 +45,4 @@ accorciare `ends_at` alla cessazione). Vedi ADR 0006.
 ## Fase 5
 `checkout_sessions`, `webhook_endpoints` (segreto cifrato), `webhook_deliveries` (coda
 riempita da trigger), `customers.identity_issuer/subject`, `orders.web_key/web_hash`.
+`checkout_sessions.expires_at = infinity`: pagamento differito in elaborazione.
