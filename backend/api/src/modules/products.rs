@@ -323,6 +323,22 @@ pub async fn update_product(
     if before.sku != body.sku {
         return Err(ApiError::invalid("sku cannot be changed"));
     }
+    // Contents outlive a type change, and would still be granted by the new type.
+    if (before.product_type == "bundle") != (body.product_type == "bundle") {
+        let linked: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM commerce.product_bundle_items
+              WHERE bundle_id = $1 OR product_id = $1)",
+        )
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if linked {
+            return Err(ApiError::conflict(
+                "bundle_contents",
+                "empty the bundle, or remove the product from its bundles, first",
+            ));
+        }
+    }
     sqlx::query(
         "UPDATE commerce.products SET name = $2, description = $3, category_id = $4,
              product_type = $5, status = $6, available = $7, product_version = $8,
