@@ -15,12 +15,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::{Datelike, NaiveDate};
 use commerce_platform::rbac::Permission;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::{AssertSqlSafe, Row, postgres::PgRow};
+use sqlx::{AssertSqlSafe, PgPool, Row, postgres::PgRow};
 use std::collections::BTreeMap;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -52,8 +52,7 @@ pub struct Filter {
 
 impl Params {
     /// A filter a report cannot honour is an error, not ignored.
-    fn check(&self, auth: &Auth, supported: &[&str]) -> ApiResult<Filter> {
-        let today = (Utc::now() + chrono::Duration::hours(1)).date_naive();
+    fn check(&self, auth: &Auth, supported: &[&str], today: NaiveDate) -> ApiResult<Filter> {
         let sale_type = self.sale_type.clone().filter(|s| !s.is_empty());
         for (given, name) in [
             (self.from.is_some() || self.to.is_some(), "period"),
@@ -93,6 +92,13 @@ impl Params {
             sale_type,
         })
     }
+}
+
+/// The database knows Italy's daylight saving time.
+async fn today_in_rome(pool: &PgPool) -> Result<NaiveDate, sqlx::Error> {
+    sqlx::query_scalar("SELECT (now() AT TIME ZONE 'Europe/Rome')::date")
+        .fetch_one(pool)
+        .await
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, ToSchema)]
@@ -454,7 +460,8 @@ pub async fn run_report(
     }
     let format = params.format.as_deref().unwrap_or("json");
     validate::one_of("format", format, &["json", "csv", "pdf"])?;
-    let filter = params.check(&auth, report.filters)?;
+    let today = today_in_rome(&state.pool).await?;
+    let filter = params.check(&auth, report.filters, today)?;
 
     // Only constants of this module are spliced in; every value is bound.
     let query = report

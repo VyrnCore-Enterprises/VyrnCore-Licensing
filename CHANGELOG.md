@@ -24,6 +24,8 @@
 - La pagina dell'abbonamento toglie i rimborsi dall'importo incassato.
 - Non si cambia il tipo di un bundle con contenuti (né si trasforma in bundle un suo
   componente): le vecchie componenti continuavano a concedere licenze.
+- Report: «oggi» segue l'ora italiana anche in estate (tra mezzanotte e l'una il periodo
+  predefinito si fermava al giorno prima).
 
 ### Sicurezza
 - I webhook in uscita rifiutano anche gli indirizzi CGNAT, multicast, riservati e IPv4

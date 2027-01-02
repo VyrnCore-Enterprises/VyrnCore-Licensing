@@ -60,7 +60,8 @@ pub async fn get_metrics(
     Query(params): Query<Params>,
 ) -> ApiResult<Json<Metrics>> {
     auth.require(Permission::ReportsRead)?;
-    let filter = params.check(&auth, &["period", "product", "customer"])?;
+    let today = super::today_in_rome(&state.pool).await?;
+    let filter = params.check(&auth, &["period", "product", "customer"], today)?;
 
     let currencies = sqlx::query_as(
         "WITH at AS (
