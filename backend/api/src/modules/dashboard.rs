@@ -1,6 +1,7 @@
-//! Read model over several modules. "Sales" are confirmed or fulfilled orders:
-//! what was actually
+//! Read model over several modules. "Sales" are confirmed or fulfilled orders
+//! not refunded in full: what was actually
 //! collected is reported separately. Currencies are never added together.
+use super::reports::SOLD;
 use crate::{
     error::ApiResult,
     http::{AppState, Auth},
@@ -10,6 +11,7 @@ use chrono::{DateTime, Utc};
 use commerce_platform::rbac::Permission;
 use rust_decimal::Decimal;
 use serde::Serialize;
+use sqlx::AssertSqlSafe;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -90,25 +92,25 @@ pub async fn get_dashboard(
 ) -> ApiResult<Json<Dashboard>> {
     auth.require(Permission::ReportsRead)?;
     let pool = &state.pool;
-    let sales = sqlx::query_as(
+    let sales = sqlx::query_as(AssertSqlSafe(format!(
         "SELECT currency::text AS currency, sum(total) AS all_time,
                 COALESCE(sum(total) FILTER (WHERE
                     date_trunc('month', created_at AT TIME ZONE 'Europe/Rome')
                     = date_trunc('month', now() AT TIME ZONE 'Europe/Rome')), 0) AS this_month
-           FROM commerce.orders WHERE status IN ('confirmed', 'fulfilled')
-          GROUP BY currency ORDER BY currency",
-    )
+           FROM commerce.orders o WHERE {SOLD}
+          GROUP BY currency ORDER BY currency"
+    )))
     .fetch_all(pool)
     .await?;
-    let trend = sqlx::query_as(
+    let trend = sqlx::query_as(AssertSqlSafe(format!(
         "SELECT to_char(created_at AT TIME ZONE 'Europe/Rome', 'YYYY-MM') AS month,
                 currency::text AS currency, sum(total) AS total
-           FROM commerce.orders
-          WHERE status IN ('confirmed', 'fulfilled')
+           FROM commerce.orders o
+          WHERE {SOLD}
             AND created_at AT TIME ZONE 'Europe/Rome'
                 >= date_trunc('month', now() AT TIME ZONE 'Europe/Rome') - interval '11 months'
-          GROUP BY 1, 2 ORDER BY 1, 2",
-    )
+          GROUP BY 1, 2 ORDER BY 1, 2"
+    )))
     .fetch_all(pool)
     .await?;
     let pending_orders =
@@ -122,14 +124,14 @@ pub async fn get_dashboard(
     )
     .fetch_one(pool)
     .await?;
-    let top_products = sqlx::query_as(
+    let top_products = sqlx::query_as(AssertSqlSafe(format!(
         "SELECT p.name, sum(i.quantity)::bigint AS quantity
            FROM commerce.order_items i
            JOIN commerce.orders o ON o.id = i.order_id
            JOIN commerce.products p ON p.id = i.product_id
-          WHERE o.status IN ('confirmed', 'fulfilled')
-          GROUP BY p.id ORDER BY quantity DESC, p.name LIMIT 5",
-    )
+          WHERE {SOLD}
+          GROUP BY p.id ORDER BY quantity DESC, p.name LIMIT 5"
+    )))
     .fetch_all(pool)
     .await?;
     let recent_orders = sqlx::query_as(

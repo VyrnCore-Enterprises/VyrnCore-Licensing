@@ -271,18 +271,20 @@ struct Locked {
     currency: String,
     periods_paid: i32,
     overdue: bool,
+    auto_renew: bool,
 }
 
 async fn lock(conn: &mut PgConnection, id: Uuid) -> ApiResult<Locked> {
-    let (status, product_id, customer_id, currency, periods_paid, overdue) = sqlx::query_as(
-        "SELECT status, product_id, customer_id, currency::text, periods_paid,
-                current_period_end <= now()
+    let (status, product_id, customer_id, currency, periods_paid, overdue, auto_renew) =
+        sqlx::query_as(
+            "SELECT status, product_id, customer_id, currency::text, periods_paid,
+                current_period_end <= now(), auto_renew
            FROM commerce.subscriptions WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(conn)
-    .await?
-    .ok_or_else(ApiError::not_found)?;
+        )
+        .bind(id)
+        .fetch_optional(conn)
+        .await?
+        .ok_or_else(ApiError::not_found)?;
     Ok(Locked {
         status,
         product_id,
@@ -290,6 +292,7 @@ async fn lock(conn: &mut PgConnection, id: Uuid) -> ApiResult<Locked> {
         currency,
         periods_paid,
         overdue,
+        auto_renew,
     })
 }
 
@@ -471,6 +474,22 @@ pub async fn resume(
     let current = lock(&mut tx, id).await?;
     if current.status != "suspended" {
         return Err(ApiError::conflict("invalid_transition", "not suspended"));
+    }
+    // The period ran out while suspended and nothing renews it: there is nothing to resume.
+    if current.overdue && !current.auto_renew {
+        let actor = Some(auth.principal.user_id);
+        fulfilment::end_subscription(&mut tx, id, "expired", actor).await?;
+        auth.audit(
+            &mut tx,
+            "subscription.resumed",
+            "subscription",
+            id,
+            None,
+            Some(json!({ "to": "expired" })),
+        )
+        .await?;
+        tx.commit().await?;
+        return Ok(StatusCode::NO_CONTENT);
     }
     // Resuming never grants time that was not paid for.
     let status = match (current.overdue, current.periods_paid) {

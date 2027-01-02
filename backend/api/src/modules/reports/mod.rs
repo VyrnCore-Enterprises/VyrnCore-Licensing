@@ -150,14 +150,23 @@ use Permission::{CustomersRead, PaymentsRead, SubscriptionsRead};
 const SALE_TYPE: &str = "CASE WHEN pl.billing = 'one_time' THEN 'one_time'
     WHEN o.subscription_id IS NULL THEN 'new_subscription' ELSE 'renewal' END";
 
-/// Order lines of confirmed or fulfilled orders that pass every filter.
+/// Orders (aliased `o`) that count as sales: confirmed or fulfilled, and not refunded in full.
+pub const SOLD: &str = "o.status IN ('confirmed', 'fulfilled') AND NOT EXISTS (
+    SELECT 1 FROM commerce.payments p
+      LEFT JOIN commerce.refunds r ON r.payment_id = p.id
+     WHERE p.order_id = o.id AND p.status = 'succeeded'
+    HAVING count(r.id) > 0
+       AND sum(r.amount) >= (SELECT sum(x.amount) FROM commerce.payments x
+                              WHERE x.order_id = o.id AND x.status = 'succeeded'))";
+
+/// Order lines of sales that pass every filter.
 const LINES: &str = "FROM commerce.order_items i
     JOIN commerce.orders o ON o.id = i.order_id
     JOIN commerce.products pr ON pr.id = i.product_id
     JOIN commerce.pricing_plans pl ON pl.id = i.plan_id
     JOIN commerce.customers c ON c.id = o.customer_id
    CROSS JOIN f
-   WHERE o.status IN ('confirmed', 'fulfilled')
+   WHERE {SOLD}
      AND (o.created_at AT TIME ZONE 'Europe/Rome')::date BETWEEN f.from_day AND f.to_day
      AND (f.product IS NULL OR i.product_id = f.product)
      AND (f.customer IS NULL OR o.customer_id = f.customer)
@@ -358,7 +367,7 @@ const REPORTS: &[Definition] = &[
                      sum(i.total)::text, o.currency::text
                 FROM commerce.order_items i JOIN commerce.orders o ON o.id = i.order_id
                CROSS JOIN f
-               WHERE o.status IN ('confirmed', 'fulfilled')
+               WHERE {SOLD}
                  AND (o.created_at AT TIME ZONE 'Europe/Rome')::date BETWEEN f.from_day AND f.to_day
                  AND (f.customer IS NULL OR o.customer_id = f.customer)
                GROUP BY o.id, i.vat_rate
@@ -467,6 +476,7 @@ pub async fn run_report(
     let query = report
         .sql
         .replace("{LINES}", LINES)
+        .replace("{SOLD}", SOLD)
         .replace("{SALE_TYPE}", SALE_TYPE);
     let query = format!(
         "WITH f AS (SELECT $1::date AS from_day, $2::date AS to_day, $3::uuid AS product,
