@@ -527,3 +527,45 @@ async fn lists_are_read_in_pages_and_searched() {
     }
     shop.app.close().await;
 }
+
+#[tokio::test]
+async fn a_bundle_keeps_its_type_while_it_has_contents() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let bundle = app
+        .created("/admin/v1/products", product("BUNDLE-1", "bundle"))
+        .await;
+    let items = format!("/admin/v1/products/{bundle}/bundle-items");
+    let (status, body) = app
+        .send(
+            ROOT,
+            Method::PUT,
+            &items,
+            json!([{ "product_id": shop.product, "quantity": 1 }]),
+        )
+        .await;
+    assert!(status.is_success(), "{body}");
+    // Left behind, the contents would still be granted by what is no longer a bundle.
+    let mut change = product("BUNDLE-1", "software");
+    change["version"] = json!(1);
+    let path = format!("/admin/v1/products/{bundle}");
+    let (status, body) = app.send(ROOT, Method::PUT, &path, change.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["code"], "bundle_contents");
+    // Nor can a part become a bundle: bundles never contain bundles.
+    let mut part = product("APP-1", "bundle");
+    part["version"] = json!(1);
+    let (status, body) = app
+        .send(
+            ROOT,
+            Method::PUT,
+            &format!("/admin/v1/products/{}", shop.product),
+            part,
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+
+    app.send(ROOT, Method::PUT, &items, json!([])).await;
+    let (status, body) = app.send(ROOT, Method::PUT, &path, change).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+}

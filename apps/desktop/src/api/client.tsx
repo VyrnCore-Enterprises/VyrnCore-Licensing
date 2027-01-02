@@ -42,6 +42,7 @@ const messages: Record<string, string> = {
   overpayment: 'I pagamenti supererebbero il totale dell’ordine.',
   order_closed: 'L’ordine è annullato o rimborsato.',
   subscription_ended: 'L’abbonamento è concluso: rimborsa quanto già incassato per questo rinnovo.',
+  bundle_contents: 'Il bundle ha contenuti (o il prodotto fa parte di un bundle): toglili prima di cambiare tipo.',
   has_payments: 'Prima di annullare l’ordine registra il rimborso dei pagamenti.',
   refund_not_allowed: 'Si può rimborsare solo quanto incassato.',
   trial_used: 'Il cliente ha già avuto una prova di questo prodotto.',

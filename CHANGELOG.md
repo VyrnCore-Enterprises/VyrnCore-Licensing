@@ -22,6 +22,8 @@
 - Con i pagamenti differiti (es. addebito SEPA) il sito non apre più una seconda pagina di
   pagamento mentre il primo è in elaborazione: `409 payment_processing` (migrazione 0006).
 - La pagina dell'abbonamento toglie i rimborsi dall'importo incassato.
+- Non si cambia il tipo di un bundle con contenuti (né si trasforma in bundle un suo
+  componente): le vecchie componenti continuavano a concedere licenze.
 
 ### Sicurezza
 - I webhook in uscita rifiutano anche gli indirizzi CGNAT, multicast, riservati e IPv4
