@@ -14,7 +14,7 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use commerce_platform::rbac::Permission;
-use provider::ProviderEvent;
+use provider::{EventOutcome, ProviderEvent};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -461,8 +461,23 @@ pub async fn apply_event(
         .await?;
     // Money can arrive after the order was cancelled or the page replaced: it is recorded
     // all the same, so that it can be refunded. A cancelled order is never activated.
-    if status == "pending" || (status == "failed" && event.succeeded) {
-        resolve(&mut tx, payment, order, event.succeeded, "", None).await?;
+    match event.outcome {
+        EventOutcome::Processing if status == "pending" => {
+            sqlx::query(
+                "UPDATE commerce.checkout_sessions SET expires_at = 'infinity'
+                  WHERE payment_id = $1",
+            )
+            .bind(payment)
+            .execute(&mut *tx)
+            .await?;
+        }
+        EventOutcome::Paid if status == "pending" || status == "failed" => {
+            resolve(&mut tx, payment, order, true, "", None).await?;
+        }
+        EventOutcome::Failed if status == "pending" => {
+            resolve(&mut tx, payment, order, false, "", None).await?;
+        }
+        _ => {}
     }
     tx.commit().await?;
     Ok(Applied::Done)

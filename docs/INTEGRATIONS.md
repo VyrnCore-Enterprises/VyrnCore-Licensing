@@ -23,6 +23,10 @@
    `STRIPE_WEBHOOK_SECRET`. In locale: `stripe listen --forward-to 127.0.0.1:8080/webhooks/v1/stripe`.
 3. Riavviare il server e fare un acquisto con una carta di prova di Stripe.
 
+Con un metodo differito (es. addebito SEPA) l'ordine resta «in elaborazione» finché Stripe non
+conferma o rifiuta: nel frattempo `POST /public/v1/orders/{id}/pay` risponde
+`409 payment_processing` e il sito deve mostrare l'attesa.
+
 ## Ricevere i webhook (sito)
 Verificare `Commerce-Signature` (`t`, `v1` = HMAC-SHA256 di `t.corpo` col segreto del
 destinatario), rifiutare `t` più vecchi di 5 minuti e gli `id` già elaborati, rispondere 2xx.

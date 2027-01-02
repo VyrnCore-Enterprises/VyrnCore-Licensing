@@ -371,3 +371,50 @@ async fn events_reach_the_website_signed_and_only_with_identifiers() {
         assert!(types.iter().any(|t| t == expected), "{types:?}");
     }
 }
+
+#[tokio::test]
+async fn a_delayed_payment_is_not_asked_twice() {
+    let site = site().await;
+    let app = &site.shop.app;
+    site.register("anna").await;
+    let (_, order) = site.checkout("anna", "cart-anna-01", "card").await;
+    let id = order["id"].as_str().unwrap().to_owned();
+
+    // A delayed method: the page is completed, the money arrives days later.
+    let mut waiting = paid("evt_1", "cs_test_1", 2439);
+    waiting["data"]["object"]["payment_status"] = json!("unpaid");
+    assert_eq!(site.notify(SECRET, now(), &waiting).await, StatusCode::OK);
+    assert_eq!(app.count("SELECT count(*) FROM commerce.licenses").await, 0);
+    // Even once the page would have expired, no second payment is opened.
+    sqlx::query(
+        "UPDATE commerce.checkout_sessions SET expires_at = now() - interval '1 hour'
+          WHERE expires_at <> 'infinity'",
+    )
+    .execute(&app.owner)
+    .await
+    .unwrap();
+    let pay = format!("/orders/{id}/pay");
+    let (status, body) = site.public("anna", Method::POST, &pay, None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["code"], "payment_processing");
+    let (status, again) = site.checkout("anna", "cart-anna-01", "card").await;
+    assert!(status.is_success(), "{again}");
+    assert_eq!(again["payment_url"], Value::Null);
+    assert_eq!(site.seen.lock().unwrap().len(), 1);
+
+    // The money does not arrive: the customer can try again.
+    let mut failed = waiting.clone();
+    failed["id"] = json!("evt_2");
+    failed["type"] = json!("checkout.session.async_payment_failed");
+    assert_eq!(site.notify(SECRET, now(), &failed).await, StatusCode::OK);
+    let (status, body) = site.public("anna", Method::POST, &pay, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["payment_url"], "https://pay.example/2");
+
+    let mut arrived = waiting.clone();
+    arrived["id"] = json!("evt_3");
+    arrived["type"] = json!("checkout.session.async_payment_succeeded");
+    arrived["data"]["object"]["id"] = json!("cs_test_2");
+    assert_eq!(site.notify(SECRET, now(), &arrived).await, StatusCode::OK);
+    assert_eq!(app.count("SELECT count(*) FROM commerce.licenses").await, 1);
+}

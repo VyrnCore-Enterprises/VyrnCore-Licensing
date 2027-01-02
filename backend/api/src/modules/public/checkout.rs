@@ -151,10 +151,12 @@ pub async fn checkout(
     };
     tx.commit().await?;
 
-    let payment_url = if body.payment_method == "card" {
-        payment_page(&state, customer, id).await?
-    } else {
-        None
+    let payment_url = match body.payment_method.as_str() {
+        "card" => match payment_page(&state, customer, id).await? {
+            Page::Open(url) => Some(url),
+            Page::Processing | Page::NothingDue => None,
+        },
+        _ => None,
     };
     Ok((
         StatusCode::CREATED,
@@ -170,12 +172,28 @@ pub async fn pay(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Json<Value>> {
-    let url = payment_page(&state, customer, id).await?;
+    let url = match payment_page(&state, customer, id).await? {
+        Page::Open(url) => Some(url),
+        Page::NothingDue => None,
+        Page::Processing => {
+            return Err(ApiError::conflict(
+                "payment_processing",
+                "a payment for this order is being processed",
+            ));
+        }
+    };
     Ok(Json(json!({ "payment_url": url })))
 }
 
-/// The open page of the order, or a new one for what is still due; None if nothing is.
-async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResult<Option<String>> {
+enum Page {
+    Open(String),
+    /// Paid with a delayed method: the money is on its way.
+    Processing,
+    NothingDue,
+}
+
+/// The open page of the order, or a new one for what is still due.
+async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResult<Page> {
     let stripe = provider(state)?;
     let _slot = stripe.calls.try_acquire().map_err(|_| {
         ApiError::new(
@@ -205,8 +223,8 @@ async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResul
             "the subscription has ended",
         ));
     }
-    let open: Option<String> = sqlx::query_scalar(
-        "SELECT s.url FROM commerce.checkout_sessions s
+    let open: Option<(String, bool)> = sqlx::query_as(
+        "SELECT s.url, s.expires_at = 'infinity' FROM commerce.checkout_sessions s
            JOIN commerce.payments p ON p.id = s.payment_id
           WHERE p.order_id = $1 AND p.status = 'pending' AND s.expires_at > now()
           LIMIT 1",
@@ -214,8 +232,12 @@ async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResul
     .bind(order)
     .fetch_optional(&mut *tx)
     .await?;
-    if open.is_some() {
-        return Ok(open);
+    if let Some((url, processing)) = open {
+        return Ok(if processing {
+            Page::Processing
+        } else {
+            Page::Open(url)
+        });
     }
     // A pending bank transfer recorded by staff counts: never ask for the same money twice.
     let (committed, attempts): (Decimal, i64) = sqlx::query_as(
@@ -231,7 +253,7 @@ async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResul
     .await?;
     let due = total - committed;
     if due <= Decimal::ZERO {
-        return Ok(None);
+        return Ok(Page::NothingDue);
     }
     // An expired page not yet reported by the provider must not stay pending.
     sqlx::query(
@@ -280,5 +302,5 @@ async fn payment_page(state: &AppState, customer: Uuid, order: Uuid) -> ApiResul
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(Some(session.url))
+    Ok(Page::Open(session.url))
 }

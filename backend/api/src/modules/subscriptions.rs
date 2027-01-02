@@ -167,7 +167,9 @@ pub async fn get_subscription(
     .await?;
     let orders = sqlx::query_as(
         "SELECT o.id, o.number, o.status, o.total, o.created_at,
-                COALESCE((SELECT sum(amount) FROM commerce.payments p
+                COALESCE((SELECT sum(p.amount - COALESCE((SELECT sum(r.amount)
+                              FROM commerce.refunds r WHERE r.payment_id = p.id), 0))
+                            FROM commerce.payments p
                            WHERE p.order_id = o.id AND p.status = 'succeeded'), 0) AS paid
            FROM commerce.orders o
           WHERE o.subscription_id = $1

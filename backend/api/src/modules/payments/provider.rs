@@ -20,13 +20,21 @@ pub trait PaymentProvider: Send + Sync {
 #[derive(Debug)]
 pub struct InvalidNotification;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventOutcome {
+    Paid,
+    Failed,
+    /// A delayed method: the customer is done, the money is not in yet.
+    Processing,
+}
+
 #[derive(Debug, Clone)]
 pub struct ProviderEvent {
     /// Unique per notification: a repeated one is ignored.
     pub event_id: String,
     /// The provider's id of the payment.
     pub reference: String,
-    pub succeeded: bool,
+    pub outcome: EventOutcome,
     pub amount: Decimal,
     pub currency: String,
 }
