@@ -180,11 +180,13 @@ function Manage({ license: l }: { license: Detail }) {
           )}
         </Card>
         <Card title="Storico utilizzi">
-          <ol className="space-y-1 text-sm">
-            {l.events.map((e, i) => (
-              <li key={i}>{engineLabels[e.event] ?? e.event} <span className="text-muted">{dateTime(e.occurred_at)}</span></li>
-            ))}
-          </ol>
+          {l.events.length === 0 ? <Empty>Nessun evento.</Empty> : (
+            <ol className="space-y-1 text-sm">
+              {l.events.map((e, i) => (
+                <li key={i}>{engineLabels[e.event] ?? e.event} <span className="text-muted">{dateTime(e.occurred_at)}</span></li>
+              ))}
+            </ol>
+          )}
         </Card>
       </div>
     </>

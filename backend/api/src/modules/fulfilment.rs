@@ -1,6 +1,6 @@
 //! What a paid order gives the customer, and what a full refund takes back.
 //! The only place where subscriptions, licences and entitlements are activated.
-use super::order_store;
+use super::{licenses, order_store};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -233,18 +233,19 @@ pub async fn grant(
     };
     for (part, kind, units) in parts {
         if matches!(kind.as_str(), "software" | "digital_license") {
-            sqlx::query(
+            let license: Uuid = sqlx::query_scalar(
                 "INSERT INTO commerce.licenses
                      (customer_id, product_id, order_id, subscription_id, max_activations)
-                 VALUES ($1, $2, $3, $4, LEAST($5, 100000))",
+                 VALUES ($1, $2, $3, $4, LEAST($5, 100000)) RETURNING id",
             )
             .bind(customer)
             .bind(part)
             .bind(order)
             .bind(subscription)
             .bind(units)
-            .execute(&mut *conn)
+            .fetch_one(&mut *conn)
             .await?;
+            licenses::log_event(conn, license, "issued").await?;
         }
         sqlx::query(
             "INSERT INTO commerce.entitlement_assignments

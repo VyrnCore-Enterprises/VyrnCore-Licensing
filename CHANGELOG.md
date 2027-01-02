@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Schermate
+- Le licenze emesse da un ordine hanno l'evento «Emessa» nello storico (le licenze già
+  emesse restano senza).
+- Finestra stretta: i pulsanti di riga restano visibili nelle tabelle.
+- IVA e valore del contratto senza decimali superflui («22», non «22.0000»).
+- «Il mio account» mostra il nome del ruolo.
 ### Interfaccia
 - Ogni stato dell'ordine ha il suo colore.
 - Moduli: campi obbligatori segnati con *, campi e menu alla stessa altezza.

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { type Settings, describe, useApp } from '../api/client';
+import { trimZeros } from '../api/commerce';
 import { Alert, Button, Card, Field, inputClass } from '../ds';
 
 export function Company() {
@@ -15,7 +16,7 @@ export function Company() {
 function CompanyForm({ stored }: { stored: Settings }) {
   const { api, can } = useApp();
   const client = useQueryClient();
-  const [form, setForm] = useState(stored);
+  const [form, setForm] = useState({ ...stored, default_vat_rate: trimZeros(stored.default_vat_rate) });
   const save = useMutation({
     mutationFn: () => api<Settings>('PUT', '/settings', form),
     onSuccess: (saved) => client.setQueryData(['settings'], saved),

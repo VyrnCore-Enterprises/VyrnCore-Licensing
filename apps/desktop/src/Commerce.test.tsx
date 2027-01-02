@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Session } from './api/session';
 import { App } from './App';
+import { trimZeros } from './api/commerce';
 import { cell } from './pages/Reports';
 import { ConfirmButton, useAttemptKey } from './ds/actions';
 import { lastMonths } from './pages/MonthlyChart';
@@ -145,4 +146,8 @@ describe('report cells', () => {
     expect(cell('2030-01-31', 'date', 'EUR')).toBe('31/01/2030');
     expect(cell('=1+1', 'text', 'EUR')).toBe('=1+1');
   });
+});
+
+it('shows server decimals as a person would type them', () => {
+  expect(['22.0000', '1200.5000', '0.0000', '100', '10.05'].map(trimZeros)).toEqual(['22', '1200.5', '0', '100', '10.05']);
 });

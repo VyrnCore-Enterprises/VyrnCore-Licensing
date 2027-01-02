@@ -830,3 +830,18 @@ async fn the_subscription_page_counts_refunds_in_what_was_collected() {
     assert_eq!(detail["orders"][0]["paid"], "10.0000", "{detail}");
     shop.app.close().await;
 }
+
+#[tokio::test]
+async fn a_licence_from_an_order_starts_its_history() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let (order, total) = shop.new_order(&shop.plan, "history-order-1").await;
+    app.pay(&order, &total, "history-pay-01", "succeeded").await;
+    let license = app.read("/admin/v1/licenses").await[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let detail = app.read(&format!("/admin/v1/licenses/{license}")).await;
+    assert_eq!(detail["events"][0]["event"], "issued", "{detail}");
+    shop.app.close().await;
+}

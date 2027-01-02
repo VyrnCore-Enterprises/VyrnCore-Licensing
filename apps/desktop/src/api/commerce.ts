@@ -155,6 +155,8 @@ export const money = (amount: string, currency: string) =>
 
 export const percent = (value: string) => `${Number(value).toLocaleString('it-IT')}%`;
 
+/** The server's fixed decimals ("22.0000") as a person would type them ("22"). */
+export const trimZeros = (value: string) => value.replace(/\.0+$|(\.\d*?)0+$/, '$1');
 export const decimalInput = (value: string) => value.trim().replace(',', '.');
 export const DECIMAL_PATTERN = '\\d{1,9}([.,]\\d{1,4})?';
 
