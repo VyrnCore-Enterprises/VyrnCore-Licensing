@@ -845,3 +845,78 @@ async fn a_licence_from_an_order_starts_its_history() {
     assert_eq!(detail["events"][0]["event"], "issued", "{detail}");
     shop.app.close().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fully_refunded_order_is_not_a_sale_even_when_fulfilled() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let (order, total) = shop.new_order(&shop.plan, "sold-order-001").await;
+    let (_, payment) = app.pay(&order, &total, "sold-pay-0001", "succeeded").await;
+    app.ok(
+        Method::PUT,
+        &format!("/admin/v1/orders/{order}/status"),
+        json!({ "status": "fulfilled" }),
+    )
+    .await;
+    let refunds = format!(
+        "/admin/v1/payments/{}/refunds",
+        payment["id"].as_str().unwrap()
+    );
+    app.keyed(
+        &refunds,
+        "sold-ref-0001",
+        json!({ "amount": "1", "reason": "reso" }),
+    )
+    .await;
+    let sales = || async {
+        (
+            app.read("/admin/v1/dashboard").await["sales"].clone(),
+            app.read("/admin/v1/reports/sales").await["rows"].clone(),
+            app.read("/admin/v1/reports/accountant").await["rows"].clone(),
+        )
+    };
+    let (dashboard, lines, accounting) = sales().await;
+    assert_eq!(dashboard[0]["all_time"], json!(total), "partial refund");
+    assert_eq!(lines.as_array().unwrap().len(), 1);
+    assert_eq!(accounting.as_array().unwrap().len(), 1);
+
+    let rest = total.parse::<rust_decimal::Decimal>().unwrap() - rust_decimal::Decimal::ONE;
+    app.keyed(
+        &refunds,
+        "sold-ref-0002",
+        json!({ "amount": rest, "reason": "reso" }),
+    )
+    .await;
+    let (dashboard, lines, accounting) = sales().await;
+    assert_eq!(dashboard, json!([]), "{dashboard}");
+    assert_eq!(lines, json!([]));
+    assert_eq!(accounting, json!([]));
+    shop.app.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn resuming_an_ended_period_that_does_not_renew_expires_it() {
+    let shop = shop().await;
+    let app = &shop.app;
+    let monthly = shop.recurring_plan("Mensile", "month", 0, "10").await;
+    let (order, total) = shop.new_order(&monthly, "lapsed-order-1").await;
+    app.pay(&order, &total, "lapsed-pay-001", "succeeded").await;
+    let id = app.read("/admin/v1/subscriptions").await[0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let path = format!("/admin/v1/subscriptions/{id}");
+    app.ok(
+        Method::PUT,
+        &format!("{path}/auto-renew"),
+        json!({ "enabled": false }),
+    )
+    .await;
+    app.ok(Method::POST, &format!("{path}/suspend"), json!({}))
+        .await;
+    app.elapse(&id).await;
+    app.ok(Method::POST, &format!("{path}/resume"), json!({}))
+        .await;
+    assert_eq!(app.read(&path).await["status"], "expired");
+    shop.app.close().await;
+}

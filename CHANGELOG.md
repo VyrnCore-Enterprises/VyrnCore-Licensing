@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+### Difetti minori
+- Un ordine rimborsato per intero non conta più nelle vendite (report e dashboard) nemmeno
+  se era già evaso. Vale anche per i periodi passati.
+- Riattivare un abbonamento con il periodo finito e senza rinnovo automatico lo chiude come
+  scaduto, invece di metterlo «Da pagare».
 ### Schermate
 - Le licenze emesse da un ordine hanno l'evento «Emessa» nello storico (le licenze già
   emesse restano senza).
